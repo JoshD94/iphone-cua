@@ -2,6 +2,10 @@
 
 Let an AI agent use your real iPhone: open apps, read the screen as compact text, tap, type and scroll, through an [MCP](https://modelcontextprotocol.io) server. Every session needs your OK on the phone first.
 
+[![Claude using a real iPhone through iphone-cua to find ramen near Times Square in Apple Maps](design/demo.jpg)](https://x.com/joshua_dirga/status/2130913188590113269)
+
+[Watch the demo on X](https://x.com/joshua_dirga/status/2130913188590113269): Claude finds a ramen spot near Times Square that's open now, reads its menu and maps the walk, on a real iPhone.
+
 How it works: a small daemon on your Mac talks to the iPhone with [pymobiledevice3](https://github.com/doronz88/pymobiledevice3) and starts a [WebDriverAgent](https://github.com/appium/WebDriverAgent) XCUITest runner on the phone. An agent (Claude Code or any MCP client) calls the daemon through `run-mcp`. The optional **Agent Gate** app shows consent requests as notifications, a Live Activity and a Control Center toggle.
 
 ```
