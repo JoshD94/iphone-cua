@@ -1,0 +1,31 @@
+#!/bin/zsh
+set -e
+set -o pipefail
+cd "${0:A:h}/.."
+PY=.venv/bin/python
+echo "== lint"
+$PY -m pyflakes iphone_cua lab tools
+echo "== AGENTS.md stays short"
+(( $(wc -c < AGENTS.md) <= 9000 )) || { echo "AGENTS.md is $(wc -c < AGENTS.md) bytes; keep it under 9000"; exit 1; }
+echo "== no personal values in tracked files"
+$PY lab/leak_check.py | tail -20
+export IPHONE_CUA_CONFIG="$PWD/state/verify-no-config.json" IPHONE_CUA_LOCAL_CONFIG="$PWD/state/verify-no-config.json" IPHONE_CUA_HOME="$PWD/state/verify-home"
+echo "== typing check (offline)"
+$PY lab/type_check.py | tail -1
+echo "== consent gate (offline)"
+$PY -m lab.gate_test | tail -1
+echo "== script runner + phone map (offline)"
+$PY -m lab.script_test | tail -1
+echo "== UI Automation prompt: one confirmed answer, no relaunch loop (offline)"
+$PY -m lab.prompt_test | tail -1
+echo "== screen rows, ids and diffs (offline)"
+$PY -m lab.screen_test | tail -1
+echo "== fast path: watch with the tap, settle after transitions, clean proof hand-back (offline)"
+$PY -m lab.fast_test | tail -1
+echo "== no log streams, HID always released, one guarded passcode entry (offline)"
+$PY -m lab.safety_test | tail -1
+if [[ "$1" == "--app" ]]; then
+  echo "== companion app compile"
+  ./scripts/build-app check > /dev/null && echo "app compiles"
+fi
+echo "verify: PASS"

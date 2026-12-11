@@ -1,0 +1,8 @@
+{
+ "name": "Camera",
+ "bundle": "com.apple.camera",
+ "aliases": [],
+ "private": false,
+ "screens": {},
+ "routes": {}
+}

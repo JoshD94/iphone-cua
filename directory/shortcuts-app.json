@@ -1,0 +1,34 @@
+{
+ "name": "Shortcuts",
+ "bundle": "com.apple.shortcuts",
+ "aliases": [],
+ "private": false,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "Library",
+    "ident": "BackButton",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Select",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Dictate",
+    "in": "NavigationBar"
+   }
+  ]
+ },
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-06"
+}

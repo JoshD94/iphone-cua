@@ -1,0 +1,12 @@
+{
+ "udid": "",
+ "team_id": "",
+ "bundle_prefix": "",
+ "phone_ip": "",
+ "transport": "auto",
+ "agent_cidrs": ["127.0.0.1/32"],
+ "require_consent": true,
+ "asc_key_id": "",
+ "asc_key_path": "",
+ "asc_issuer_id": ""
+}

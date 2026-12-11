@@ -1,0 +1,25 @@
+{
+ "name": "Weather",
+ "bundle": "com.apple.weather",
+ "aliases": [],
+ "private": false,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "Show Map",
+    "ident": "map",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Location List",
+    "ident": "list.bullet",
+    "in": "Toolbar"
+   }
+  ]
+ },
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-06"
+}

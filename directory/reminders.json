@@ -1,0 +1,40 @@
+{
+ "name": "Reminders",
+ "bundle": "com.apple.reminders",
+ "aliases": [],
+ "private": true,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "Back",
+    "ident": "BackButton",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Share List",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "More",
+    "ident": "TopOverflowBarButtonItem",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "New Reminder",
+    "in": "Toolbar"
+   }
+  ]
+ },
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-06"
+}

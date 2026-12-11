@@ -1,0 +1,41 @@
+{
+ "name": "Messages",
+ "bundle": "com.apple.MobileSMS",
+ "aliases": [],
+ "private": true,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "Edit",
+    "ident": "optionsButton",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "filter",
+    "ident": "filteringButton",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Dictate",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Compose",
+    "ident": "composeButton",
+    "in": "Toolbar"
+   }
+  ]
+ },
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-06"
+}

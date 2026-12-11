@@ -1,0 +1,27 @@
+#!/bin/zsh
+set -e
+cd "${0:A:h}/.."
+WDA_REPO="${WDA_REPO:-https://github.com/appium/WebDriverAgent.git}"
+WDA_COMMIT="${WDA_COMMIT:-30aac069ecf7891fe1673482d3e962b181e714b5}"
+cfg() { .venv/bin/python -m iphone_cua.config "$1"; }
+TEAM_ID="$(cfg team_id)" BUNDLE_PREFIX="$(cfg bundle_prefix)"
+DEST=generic/platform=iOS
+SIGNING=(-allowProvisioningUpdates DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_PREFIX.WebDriverAgentRunner")
+if [[ "$1" == "--unsigned" ]]; then
+  SIGNING=(CODE_SIGNING_ALLOWED=NO)
+elif [[ -z "$TEAM_ID" || -z "$BUNDLE_PREFIX" ]]; then
+  echo "set team_id and bundle_prefix in your config (scripts/setup writes it), or pass --unsigned for a compile check"
+  exit 1
+fi
+if [[ ! -d wda/WebDriverAgent.xcodeproj ]]; then
+  git init -q wda
+  git -C wda fetch -q --depth 1 "$WDA_REPO" "$WDA_COMMIT"
+  git -C wda checkout -q FETCH_HEAD
+fi
+.venv/bin/python tools/wda_inject.py
+xcodebuild build-for-testing -project wda/WebDriverAgent.xcodeproj -scheme WebDriverAgentRunner \
+  -destination "$DEST" -derivedDataPath dd "${SIGNING[@]}" \
+  GCC_TREAT_WARNINGS_AS_ERRORS=NO OTHER_CFLAGS='$(inherited) -Wno-poison-system-directories' 2>&1 | tee dd-build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+grep -q "TEST BUILD SUCCEEDED" dd-build.log
+[[ "$1" == "--unsigned" ]] && { echo "runner compiles (unsigned)"; exit 0; }
+./scripts/brand-runner

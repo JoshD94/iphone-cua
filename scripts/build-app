@@ -1,0 +1,42 @@
+#!/bin/zsh
+set -e
+cd "${0:A:h}/../app"
+cfg() { (cd .. && .venv/bin/python -m iphone_cua.config "$1"); }
+export TEAM_ID="$(cfg team_id)" BUNDLE_PREFIX="$(cfg bundle_prefix)"
+[[ "$1" == sim || "$1" == check ]] && { : ${TEAM_ID:=NONE}; : ${BUNDLE_PREFIX:=local.example}; }
+[[ -n "$TEAM_ID" && -n "$BUNDLE_PREFIX" ]] || { echo "set team_id and bundle_prefix in your config (scripts/setup writes it)"; exit 1; }
+HOMEDIR="${IPHONE_CUA_HOME:-$HOME/.config/iphone-cua}"
+mkdir -p "$HOMEDIR"
+KEYF="$HOMEDIR/gate_key"
+[[ -f "$KEYF" ]] || { umask 077; openssl rand -hex 32 > "$KEYF"; }
+URL="${AGENT_GATE_URL:-http://$(cfg consent_host):$(cfg daemon_port)}"
+umask 077
+print -r -- "AGENT_GATE_KEY = $(cat $KEYF)" > Secrets.xcconfig
+print -r -- "AGENT_GATE_URL = $(print -r -- $URL | sed 's#//#/$()/#')" >> Secrets.xcconfig
+ICONS="${ICONS:-../design/icon-v2}"
+SET=AgentGate/Assets.xcassets/AppIcon.appiconset
+rm -f $SET/*.png(N)
+for f in agent-gate-1024.png agent-gate-dark-1024.png agent-gate-tinted-1024.png; do
+  [[ -f "$ICONS/$f" ]] && cp "$ICONS/$f" $SET/
+done
+xcodegen generate --quiet
+OUT="${APP_BUILD_DIR:-$PWD/build}"
+mkdir -p "$OUT"
+SIGN=(-allowProvisioningUpdates)
+ASC_KEY_ID="$(cfg asc_key_id)" ASC_KEY="${$(cfg asc_key_path)/#\~/$HOME}" ASC_ISSUER="$(cfg asc_issuer_id)"
+if [[ -n "$ASC_KEY_ID" && -f "$ASC_KEY" && -n "$ASC_ISSUER" ]]; then
+  SIGN+=(-authenticationKeyPath "$ASC_KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER")
+fi
+BUILD=(CURRENT_PROJECT_VERSION=$(date +%Y%m%d%H%M))
+if [[ "$1" == "sim" ]]; then
+  xcodebuild build -project AgentGate.xcodeproj -scheme AgentGate -destination 'generic/platform=iOS Simulator' -derivedDataPath "$OUT/dd" CODE_SIGNING_ALLOWED=NO "${BUILD[@]}" -quiet 2>&1 | tee "$OUT/sim.log"
+  (( ${pipestatus[1]} == 0 )) || exit 1
+  ls -d "$OUT/dd/Build/Products/Debug-iphonesimulator/AgentGate.app"
+  exit 0
+fi
+if [[ "$1" == "check" ]]; then
+  xcodebuild build -project AgentGate.xcodeproj -scheme AgentGate -destination 'generic/platform=iOS' -derivedDataPath "$OUT/dd" CODE_SIGNING_ALLOWED=NO -quiet 2>&1 | tee "$OUT/check.log"
+  exit ${pipestatus[1]}
+fi
+xcodebuild build -project AgentGate.xcodeproj -scheme AgentGate -destination 'generic/platform=iOS' -derivedDataPath "$OUT/dd" "${SIGN[@]}" "${BUILD[@]}" -quiet 2>&1 | tee "$OUT/build.log"
+ls -d "$OUT/dd/Build/Products/Debug-iphoneos/AgentGate.app"

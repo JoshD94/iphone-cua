@@ -1,0 +1,18 @@
+{
+ "name": "Mail",
+ "bundle": "com.apple.mobilemail",
+ "aliases": [],
+ "private": true,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "Next",
+    "in": "NavigationBar"
+   }
+  ]
+ },
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-06"
+}

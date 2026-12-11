@@ -1,0 +1,24 @@
+{
+ "name": "Contacts",
+ "bundle": "com.apple.MobileAddressBook",
+ "aliases": [],
+ "private": true,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "Back",
+    "ident": "BackButton",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Edit",
+    "in": "NavigationBar"
+   }
+  ]
+ },
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-06"
+}

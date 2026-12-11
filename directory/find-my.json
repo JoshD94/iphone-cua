@@ -1,0 +1,69 @@
+{
+ "name": "Find My",
+ "bundle": "com.apple.findmy",
+ "aliases": [],
+ "private": true,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "Add",
+    "ident": "FindMyListViewAddAction",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "People",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Devices",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Items",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Me",
+    "in": "TabBar"
+   }
+  ]
+ },
+ "routes": {
+  "People": [
+   {
+    "label": "People",
+    "in": "TabBar"
+   }
+  ],
+  "Devices": [
+   {
+    "label": "Devices",
+    "in": "TabBar"
+   }
+  ],
+  "Items": [
+   {
+    "label": "Items",
+    "in": "TabBar"
+   }
+  ],
+  "Me": [
+   {
+    "label": "Me",
+    "in": "TabBar"
+   }
+  ]
+ },
+ "tabs": [
+  "People",
+  "Devices",
+  "Items",
+  "Me"
+ ],
+ "mapped_at": "2026-12-06"
+}

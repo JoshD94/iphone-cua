@@ -1,0 +1,17 @@
+{
+ "wifi settings": {"aliases": ["wi-fi", "wifi"], "steps": [{"op": "open", "app": "Settings > Wi-Fi"}]},
+ "bluetooth settings": {"aliases": ["bluetooth"], "steps": [{"op": "open", "app": "Settings > Bluetooth"}]},
+ "about phone": {"aliases": ["about", "ios version", "phone model"], "steps": [{"op": "open", "app": "Settings > General > About"}]},
+ "battery": {"aliases": ["battery health", "battery level"], "steps": [{"op": "open", "app": "Settings > Battery"}]},
+ "storage": {"aliases": ["iphone storage", "free space"], "steps": [{"op": "open", "app": "Settings > General > iPhone Storage"}]},
+ "software update": {"aliases": ["ios update"], "steps": [{"op": "open", "app": "Settings > General > Software Update"}]},
+ "screen time": {"steps": [{"op": "open", "app": "Settings > Screen Time"}]},
+ "notifications settings": {"aliases": ["notifications"], "steps": [{"op": "open", "app": "Settings > Notifications"}]},
+ "display settings": {"aliases": ["brightness", "display"], "steps": [{"op": "open", "app": "Settings > Display & Brightness"}]},
+ "privacy settings": {"aliases": ["privacy"], "steps": [{"op": "open", "app": "Settings > Privacy & Security"}]},
+ "developer settings": {"aliases": ["developer"], "steps": [{"op": "open", "app": "Settings > Developer"}]},
+ "calculator": {"steps": [{"op": "open", "app": "Calculator"}]},
+ "timers": {"aliases": ["timer"], "steps": [{"op": "open", "app": "Clock"}, {"op": "tap", "label": "Timers"}]},
+ "alarms": {"aliases": ["alarm"], "steps": [{"op": "open", "app": "Clock"}, {"op": "tap", "label": "Alarms"}]},
+ "weather": {"steps": [{"op": "open", "app": "Weather"}]}
+}

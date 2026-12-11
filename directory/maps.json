@@ -1,0 +1,18 @@
+{
+ "name": "Maps",
+ "bundle": "com.apple.Maps",
+ "aliases": [],
+ "private": false,
+ "screens": {
+  "root": [
+   {
+    "t": "SearchField",
+    "label": "Apple Maps",
+    "ident": "MapsSearchTextField"
+   }
+  ]
+ },
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-06"
+}

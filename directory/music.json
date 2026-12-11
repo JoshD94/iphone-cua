@@ -1,0 +1,118 @@
+{
+ "name": "Music",
+ "bundle": "com.apple.Music",
+ "aliases": [],
+ "private": false,
+ "screens": {
+  "root": [
+   {
+    "t": "Title",
+    "label": "Library"
+   },
+   {
+    "t": "Button",
+    "label": "New Playlist",
+    "ident": "Music.Library.playlistButton",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Edit Sections",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Cell",
+    "label": "Playlists"
+   },
+   {
+    "t": "Button",
+    "label": "Playlists",
+    "ident": "Music.Library.TextCell"
+   },
+   {
+    "t": "Cell",
+    "label": "Artists"
+   },
+   {
+    "t": "Cell",
+    "label": "Albums"
+   },
+   {
+    "t": "Cell",
+    "label": "Songs"
+   },
+   {
+    "t": "Button",
+    "label": "Album Artwork",
+    "ident": "MiniPlayerArtworkVisible"
+   },
+   {
+    "t": "Button",
+    "label": "Play",
+    "ident": "MiniPlayerPlayPauseButton"
+   },
+   {
+    "t": "Button",
+    "label": "Next track",
+    "ident": "MiniPlayerNextTrack"
+   },
+   {
+    "t": "Button",
+    "label": "Home",
+    "ident": "Music.tabBar.home",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Radio",
+    "ident": "Music.tabBar.radio",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Library",
+    "ident": "Music.tabBar.library",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "Music.tabBar.search",
+    "in": "TabBar"
+   }
+  ]
+ },
+ "routes": {
+  "Home": [
+   {
+    "label": "Home",
+    "in": "TabBar"
+   }
+  ],
+  "Radio": [
+   {
+    "label": "Radio",
+    "in": "TabBar"
+   }
+  ],
+  "Library": [
+   {
+    "label": "Library",
+    "in": "TabBar"
+   }
+  ],
+  "Search": [
+   {
+    "label": "Search",
+    "in": "TabBar"
+   }
+  ]
+ },
+ "tabs": [
+  "Home",
+  "Radio",
+  "Library",
+  "Search"
+ ],
+ "mapped_at": "2026-12-06"
+}

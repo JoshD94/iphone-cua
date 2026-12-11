@@ -1,0 +1,86 @@
+{
+ "name": "App Store",
+ "bundle": "com.apple.AppStore",
+ "aliases": [],
+ "private": false,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "My Account",
+    "ident": "AppStore.accountButton",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Today",
+    "ident": "AppStore.tabBar.today",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Games",
+    "ident": "AppStore.tabBar.games",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "AppStore.tabBar.apps",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Arcade",
+    "ident": "AppStore.tabBar.arcade",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "AppStore.tabBar.search",
+    "in": "TabBar"
+   }
+  ]
+ },
+ "routes": {
+  "Today": [
+   {
+    "label": "Today",
+    "in": "TabBar"
+   }
+  ],
+  "Games": [
+   {
+    "label": "Games",
+    "in": "TabBar"
+   }
+  ],
+  "Apps": [
+   {
+    "label": "Apps",
+    "in": "TabBar"
+   }
+  ],
+  "Arcade": [
+   {
+    "label": "Arcade",
+    "in": "TabBar"
+   }
+  ],
+  "Search": [
+   {
+    "label": "Search",
+    "in": "TabBar"
+   }
+  ]
+ },
+ "tabs": [
+  "Today",
+  "Games",
+  "Apps",
+  "Arcade",
+  "Search"
+ ],
+ "mapped_at": "2026-12-06"
+}

@@ -1,0 +1,73 @@
+{
+ "name": "Phone",
+ "bundle": "com.apple.mobilephone",
+ "aliases": [],
+ "private": true,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "Edit",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Filter",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Calls",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Contacts",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Keypad",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "in": "TabBar"
+   }
+  ]
+ },
+ "routes": {
+  "Calls": [
+   {
+    "label": "Calls",
+    "in": "TabBar"
+   }
+  ],
+  "Contacts": [
+   {
+    "label": "Contacts",
+    "in": "TabBar"
+   }
+  ],
+  "Keypad": [
+   {
+    "label": "Keypad",
+    "in": "TabBar"
+   }
+  ],
+  "Search": [
+   {
+    "label": "Search",
+    "in": "TabBar"
+   }
+  ]
+ },
+ "tabs": [
+  "Calls",
+  "Contacts",
+  "Keypad",
+  "Search"
+ ],
+ "mapped_at": "2026-12-06"
+}

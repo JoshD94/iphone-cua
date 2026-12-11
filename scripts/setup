@@ -1,0 +1,41 @@
+#!/bin/zsh
+set -e
+cd "${0:A:h}/.."
+MODE="${1:-full}"
+ok() { print -r -- "  ok    $*"; }
+miss() { print -r -- "  MISS  $*"; MISSING=$((MISSING + 1)); }
+note() { print -r -- "  note  $*"; }
+MISSING=0
+print "== prerequisites"
+if [[ "$MODE" != "--mcp-only" ]]; then
+  if [[ "$(uname)" == Darwin ]]; then ok "macOS $(sw_vers -productVersion)"; else miss "macOS (the daemon and builds need a Mac; use --mcp-only on other machines)"; fi
+  if xcodebuild -version > /dev/null 2>&1; then ok "$(xcodebuild -version | head -1)"; else miss "Xcode (App Store), then: sudo xcode-select -s /Applications/Xcode.app && xcodebuild -runFirstLaunch"; fi
+  if command -v xcodegen > /dev/null; then ok "xcodegen $(xcodegen --version | awk '{print $2}')"; else note "xcodegen missing (only for the Agent Gate app): brew install xcodegen"; fi
+fi
+if command -v git > /dev/null; then ok "git"; else miss "git"; fi
+if command -v uv > /dev/null; then ok "$(uv --version)"; else miss "uv: curl -LsSf https://astral.sh/uv/install.sh | sh (or brew install uv)"; fi
+(( MISSING == 0 )) || { print "\n$MISSING missing; install them and run scripts/setup again"; exit 1; }
+print "== python environment"
+[[ -x .venv/bin/python ]] || uv venv -q --python ">=3.12" .venv
+REQ=requirements.txt
+[[ "$MODE" == "--mcp-only" ]] && REQ=requirements-mcp.txt
+uv pip install -q --python .venv/bin/python -r "$REQ"
+ok "$(.venv/bin/python --version) in .venv with $REQ"
+[[ "$MODE" == "--mcp-only" ]] && { print "\nMCP client ready: IPHONE_CUA_URL=http://<mac>:8765 $PWD/run-mcp"; exit 0; }
+print "== config"
+HOMEDIR="${IPHONE_CUA_HOME:-$HOME/.config/iphone-cua}"
+CONF="${IPHONE_CUA_CONFIG:-$HOMEDIR/config.json}"
+mkdir -p "$HOMEDIR" state
+chmod 700 "$HOMEDIR"
+if [[ -f "$CONF" ]]; then ok "config exists: $CONF"; else (umask 077; cp config.example.json "$CONF"); ok "wrote $CONF from config.example.json"; fi
+LEFT=$(.venv/bin/python -c 'from iphone_cua.config import Config; print(" ".join(Config.load().missing()))')
+if [[ -n "$LEFT" ]]; then
+  note "fill in $CONF: $LEFT"
+  note "  udid:          xcrun devicectl list devices   (Identifier column of your iPhone; or .venv/bin/pymobiledevice3 usbmux list)"
+  note "  team_id:       Xcode > Settings > Accounts > your team, or developer.apple.com > Membership (10 characters)"
+  note "  bundle_prefix: a reverse-DNS prefix you own, e.g. com.yourname"
+  note "  phone_ip:      the iPhone's Wi-Fi or Tailscale address, reachable from this Mac"
+else
+  ok "udid, team_id, bundle_prefix and phone_ip are set"
+fi
+print "\nNext: scripts/verify, then scripts/build-runner (README, step 4)"

@@ -1,0 +1,85 @@
+{
+ "name": "Calendar",
+ "bundle": "com.apple.mobilecal",
+ "aliases": [],
+ "private": true,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "December",
+    "ident": "BackButton",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Single Day",
+    "ident": "toggle-day-list-view",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "searchbar-button",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Add",
+    "ident": "add-plus-button",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Monday",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Tuesday",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Wednesday",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Thursday",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Friday",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Saturday",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Today",
+    "ident": "today-button",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Calendars",
+    "ident": "calendars-button",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Inbox",
+    "ident": "inbox-button",
+    "in": "Toolbar"
+   }
+  ]
+ },
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-06"
+}

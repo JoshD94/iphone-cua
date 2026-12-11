@@ -1,0 +1,12 @@
+{
+ "name": "Safari",
+ "bundle": "com.apple.mobilesafari",
+ "aliases": [],
+ "private": false,
+ "screens": {
+  "root": []
+ },
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-06"
+}

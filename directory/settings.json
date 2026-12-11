@@ -1,0 +1,7065 @@
+{
+ "name": "Settings",
+ "bundle": "com.apple.Preferences",
+ "aliases": [],
+ "private": false,
+ "screens": {
+  "root": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "Apple Account",
+    "ident": "com.apple.settings.primaryAppleAccount"
+   },
+   {
+    "t": "Button",
+    "label": "Wi-Fi",
+    "ident": "com.apple.settings.wifi"
+   },
+   {
+    "t": "Button",
+    "label": "Bluetooth",
+    "ident": "com.apple.settings.bluetooth"
+   },
+   {
+    "t": "Button",
+    "label": "Cellular",
+    "ident": "com.apple.settings.cellular"
+   },
+   {
+    "t": "Button",
+    "label": "Personal Hotspot",
+    "ident": "com.apple.settings.personalHotspot"
+   },
+   {
+    "t": "Button",
+    "label": "Battery",
+    "ident": "com.apple.settings.battery"
+   },
+   {
+    "t": "Button",
+    "label": "VPN",
+    "ident": "com.apple.settings.vpn"
+   },
+   {
+    "t": "Button",
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "t": "Button",
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "t": "Button",
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "General": [
+   {
+    "t": "Title",
+    "label": "General"
+   },
+   {
+    "t": "Button",
+    "label": "About",
+    "ident": "com.apple.settings.general.about"
+   },
+   {
+    "t": "Button",
+    "label": "Software Update",
+    "ident": "com.apple.settings.general.softwareUpdate"
+   },
+   {
+    "t": "Button",
+    "label": "iPhone Storage",
+    "ident": "com.apple.settings.general.deviceStorage"
+   },
+   {
+    "t": "Button",
+    "label": "AppleCare & Warranty",
+    "ident": "com.apple.settings.general.appleCareAndWarranty"
+   },
+   {
+    "t": "Button",
+    "label": "AirDrop",
+    "ident": "com.apple.settings.general.airDrop"
+   },
+   {
+    "t": "Button",
+    "label": "AirPlay & Continuity",
+    "ident": "com.apple.settings.general.airPlayAndContinuity"
+   },
+   {
+    "t": "Button",
+    "label": "Picture in Picture",
+    "ident": "com.apple.settings.general.pictureInPicture"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Capture",
+    "ident": "com.apple.settings.general.screenCapture"
+   },
+   {
+    "t": "Button",
+    "label": "CarPlay",
+    "ident": "com.apple.settings.general.carPlay"
+   },
+   {
+    "t": "Button",
+    "label": "AutoFill & Passwords",
+    "ident": "com.apple.settings.general.autoFillAndPasswords"
+   },
+   {
+    "t": "Button",
+    "label": "Background App Refresh",
+    "ident": "com.apple.settings.general.backgroundAppRefresh"
+   },
+   {
+    "t": "Button",
+    "label": "Date & Time",
+    "ident": "com.apple.settings.general.dateAndTime"
+   },
+   {
+    "t": "Button",
+    "label": "Dictionary",
+    "ident": "com.apple.settings.general.dictionary"
+   },
+   {
+    "t": "Button",
+    "label": "Fonts",
+    "ident": "com.apple.settings.general.fonts"
+   },
+   {
+    "t": "Button",
+    "label": "Keyboard",
+    "ident": "com.apple.settings.general.keyboard"
+   },
+   {
+    "t": "Button",
+    "label": "Language & Region",
+    "ident": "com.apple.settings.general.languageAndRegion"
+   },
+   {
+    "t": "Button",
+    "label": "Trackpad",
+    "ident": "com.apple.settings.general.pointerDevice"
+   },
+   {
+    "t": "Button",
+    "label": "TV Provider",
+    "ident": "com.apple.settings.general.tvProvider"
+   },
+   {
+    "t": "Button",
+    "label": "VPN & Device Management",
+    "ident": "com.apple.settings.general.vpnAndDeviceManagement"
+   },
+   {
+    "t": "Button",
+    "label": "Legal & Regulatory",
+    "ident": "com.apple.settings.general.legalAndRegulatory"
+   },
+   {
+    "t": "Button",
+    "label": "Transfer or Reset iPhone",
+    "ident": "com.apple.settings.general.transferOrResetDevice"
+   },
+   {
+    "t": "Button",
+    "label": "Shut Down",
+    "ident": "com.apple.settings.general.shutDown"
+   }
+  ],
+  "Accessibility": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "Battery",
+    "ident": "com.apple.settings.battery"
+   },
+   {
+    "t": "Button",
+    "label": "VPN",
+    "ident": "com.apple.settings.vpn"
+   },
+   {
+    "t": "Button",
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "t": "Button",
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "t": "Button",
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Display & Brightness": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Privacy & Security": [
+   {
+    "t": "Title",
+    "label": "Privacy & Security"
+   },
+   {
+    "t": "Button",
+    "label": "Location Services",
+    "ident": "LOCATION"
+   },
+   {
+    "t": "Button",
+    "label": "Tracking",
+    "ident": "USER_TRACKING"
+   },
+   {
+    "t": "Button",
+    "label": "Calendars",
+    "ident": "CALENDARS"
+   },
+   {
+    "t": "Button",
+    "label": "Contacts",
+    "ident": "CONTACTS"
+   },
+   {
+    "t": "Button",
+    "label": "Files & Folders",
+    "ident": "FILEACCESS"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "FOCUS"
+   },
+   {
+    "t": "Button",
+    "label": "Health",
+    "ident": "HEALTH"
+   },
+   {
+    "t": "Button",
+    "label": "Home",
+    "ident": "WILLOW"
+   },
+   {
+    "t": "Button",
+    "label": "Media & Apple Music",
+    "ident": "MEDIALIBRARY"
+   },
+   {
+    "t": "Button",
+    "label": "Passkeys Access for Web Browsers",
+    "ident": "PASSKEYS"
+   },
+   {
+    "t": "Button",
+    "label": "Photos",
+    "ident": "PHOTOS"
+   },
+   {
+    "t": "Button",
+    "label": "Reminders",
+    "ident": "REMINDERS"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet",
+    "ident": "WALLET"
+   },
+   {
+    "t": "Button",
+    "label": "Accessories",
+    "ident": "ACCESSORY_SETUP"
+   },
+   {
+    "t": "Button",
+    "label": "Bluetooth",
+    "ident": "BT_PERIPHERAL"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "CAMERA"
+   },
+   {
+    "t": "Button",
+    "label": "Critical Messages",
+    "ident": "CRITICAL_MESSAGES"
+   },
+   {
+    "t": "Button",
+    "label": "Local Network",
+    "ident": "LOCAL_NETWORK"
+   },
+   {
+    "t": "Button",
+    "label": "Microphone",
+    "ident": "MICROPHONE"
+   },
+   {
+    "t": "Button",
+    "label": "Motion & Fitness",
+    "ident": "MOTION"
+   },
+   {
+    "t": "Button",
+    "label": "Nearby Interactions",
+    "ident": "NEARBY_INTERACTIONS"
+   },
+   {
+    "t": "Button",
+    "label": "Research Sensor & Usage Data",
+    "ident": "ALMANAC"
+   },
+   {
+    "t": "Button",
+    "label": "Speech Recognition",
+    "ident": "SPEECH_RECOGNITION"
+   },
+   {
+    "t": "Button",
+    "label": "Journaling Suggestions",
+    "ident": "JOURNALING_SUGGESTIONS"
+   },
+   {
+    "t": "Button",
+    "label": "Blocked Contacts",
+    "ident": "BLOCKLIST"
+   },
+   {
+    "t": "Button",
+    "label": "Safety Check",
+    "ident": "SAFETY_CHECK"
+   },
+   {
+    "t": "Button",
+    "label": "Sensitive Content Warning",
+    "ident": "NUDITY_DETECTION"
+   },
+   {
+    "t": "Button",
+    "label": "Analytics & Improvements",
+    "ident": "PROBLEM_REPORTING"
+   },
+   {
+    "t": "Button",
+    "label": "Apple Advertising",
+    "ident": "ADVERTISING"
+   },
+   {
+    "t": "Button",
+    "label": "Impersonation Risk Detection",
+    "ident": "TRUST_INSIGHTS"
+   },
+   {
+    "t": "Button",
+    "label": "App Privacy Report",
+    "ident": "PRIVACY_REPORT"
+   },
+   {
+    "t": "Button",
+    "label": "Apple Intelligence Report",
+    "ident": "APPLE_INTELLIGENCE_REPORT"
+   },
+   {
+    "t": "Button",
+    "label": "Developer Mode",
+    "ident": "DeveloperModeController"
+   },
+   {
+    "t": "Button",
+    "label": "Wired Accessories",
+    "ident": "InputAccessories"
+   },
+   {
+    "t": "Button",
+    "label": "Background Security Improvements",
+    "ident": "BACKGROUND_SECURITY_IMPROVEMENTS"
+   },
+   {
+    "t": "Button",
+    "label": "Stolen Device Protection",
+    "ident": "STOLEN_DEVICE_PROTECTION"
+   },
+   {
+    "t": "Button",
+    "label": "Lockdown Mode",
+    "ident": "LOCKDOWN_MODE"
+   }
+  ],
+  "Battery": [
+   {
+    "t": "Title",
+    "label": "Battery"
+   },
+   {
+    "t": "Button",
+    "label": "Info",
+    "ident": "info.circle.fill"
+   },
+   {
+    "t": "Button",
+    "label": "Charge to 100%",
+    "ident": "ClosableActionCardViewActionButtonIdentifier"
+   },
+   {
+    "t": "Cell",
+    "label": "Battery Health",
+    "ident": "BATTERY_HEALTH_TITLE"
+   },
+   {
+    "t": "Cell",
+    "label": "Charging",
+    "ident": "CHARGING_OPTIONS_IDENTIFIER"
+   },
+   {
+    "t": "Cell",
+    "label": "Power Mode",
+    "ident": "POWER_MODE_SPECIFIER_IDENTIFIER"
+   },
+   {
+    "t": "Cell",
+    "label": "Battery Percentage",
+    "ident": "BATTERY_PERCENTAGE_IDENTIFIER"
+   },
+   {
+    "t": "Switch",
+    "label": "Battery Percentage",
+    "ident": "BATTERY_PERCENTAGE_IDENTIFIER_SWITCH"
+   },
+   {
+    "t": "Button",
+    "label": "View All Battery Usage",
+    "ident": "UsageLevelDetailsButton"
+   }
+  ],
+  "Notifications": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Wi-Fi": [],
+  "Bluetooth": [],
+  "Sounds & Haptics": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Focus": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Screen Time": [
+   {
+    "t": "Title",
+    "label": "Screen Time"
+   },
+   {
+    "t": "Button",
+    "label": "Daily Average",
+    "ident": "weekly-usage-summary-chart"
+   },
+   {
+    "t": "Button",
+    "label": "Allowed Contacts",
+    "ident": "communication-limits-row"
+   },
+   {
+    "t": "Button",
+    "label": "Always Allowed",
+    "ident": "alwaysAllowedRow"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time Schedule",
+    "ident": "schedule-navigation-row"
+   },
+   {
+    "t": "Button",
+    "label": "Time Allowances"
+   },
+   {
+    "t": "Button",
+    "label": "Content & Privacy Restrictions"
+   },
+   {
+    "t": "Button",
+    "label": "Communication Safety"
+   },
+   {
+    "t": "Button",
+    "label": "Passcode & Management",
+    "ident": "ManageScreenTimeRow"
+   }
+  ],
+  "Camera": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "t": "Button",
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Siri": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "t": "Button",
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Control Center": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Home Screen & App Library": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "t": "Button",
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Search": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "VPN",
+    "ident": "com.apple.settings.vpn"
+   },
+   {
+    "t": "Button",
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "t": "Button",
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "t": "Button",
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "StandBy": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Wallpaper": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Apps": [
+   {
+    "t": "Title",
+    "label": "Apps"
+   },
+   {
+    "t": "Button",
+    "label": "Default Apps",
+    "ident": "com.apple.Settings.Apps.DefaultApps"
+   },
+   {
+    "t": "Button",
+    "label": "App Store",
+    "ident": "com.apple.AppStore"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search Apps",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Calculator",
+    "ident": "com.apple.calculator"
+   },
+   {
+    "t": "Button",
+    "label": "Calendar",
+    "ident": "com.apple.mobilecal"
+   },
+   {
+    "t": "Button",
+    "label": "Clock",
+    "ident": "com.apple.mobiletimer"
+   },
+   {
+    "t": "Button",
+    "label": "Compass",
+    "ident": "com.apple.compass"
+   },
+   {
+    "t": "Button",
+    "label": "Connect",
+    "ident": "com.apple.AppStoreConnect"
+   },
+   {
+    "t": "Button",
+    "label": "Contacts",
+    "ident": "com.apple.MobileAddressBook"
+   },
+   {
+    "t": "Button",
+    "label": "FaceTime",
+    "ident": "com.apple.facetime"
+   },
+   {
+    "t": "Button",
+    "label": "Files",
+    "ident": "com.apple.DocumentsApp"
+   },
+   {
+    "t": "Button",
+    "label": "Find My",
+    "ident": "com.apple.findmy"
+   },
+   {
+    "t": "Button",
+    "label": "Fitness",
+    "ident": "com.apple.Fitness"
+   },
+   {
+    "t": "Button",
+    "label": "Freeform",
+    "ident": "com.apple.freeform"
+   },
+   {
+    "t": "Button",
+    "label": "Games",
+    "ident": "com.apple.games"
+   },
+   {
+    "t": "Button",
+    "label": "Health",
+    "ident": "com.apple.Health"
+   },
+   {
+    "t": "Button",
+    "label": "Home",
+    "ident": "com.apple.Home"
+   },
+   {
+    "t": "Button",
+    "label": "iTunes Store",
+    "ident": "com.apple.MobileStore"
+   },
+   {
+    "t": "Button",
+    "label": "Journal",
+    "ident": "com.apple.journal"
+   },
+   {
+    "t": "Button",
+    "label": "Magnifier",
+    "ident": "com.apple.Magnifier"
+   },
+   {
+    "t": "Button",
+    "label": "Mail",
+    "ident": "com.apple.mobilemail"
+   },
+   {
+    "t": "Button",
+    "label": "Maps",
+    "ident": "com.apple.Maps"
+   },
+   {
+    "t": "Button",
+    "label": "Measure",
+    "ident": "com.apple.measure"
+   },
+   {
+    "t": "Button",
+    "label": "Messages",
+    "ident": "com.apple.MobileSMS"
+   },
+   {
+    "t": "Button",
+    "label": "Music",
+    "ident": "com.apple.Music"
+   },
+   {
+    "t": "Button",
+    "label": "News",
+    "ident": "com.apple.news"
+   },
+   {
+    "t": "Button",
+    "label": "Notes",
+    "ident": "com.apple.mobilenotes"
+   }
+  ],
+  "Cellular": [
+   {
+    "t": "Title",
+    "label": "Cellular"
+   },
+   {
+    "t": "Cell",
+    "label": "Cellular Data",
+    "ident": "MOBILE_DATA_SETTINGS"
+   },
+   {
+    "t": "Cell",
+    "label": "Personal Hotspot",
+    "ident": "INTERNET_TETHERING"
+   },
+   {
+    "t": "Cell",
+    "label": "Default Voice Line",
+    "ident": "VOICE_LINE_SETTINGS"
+   },
+   {
+    "t": "Cell",
+    "label": "System Services",
+    "ident": "System Services"
+   },
+   {
+    "t": "Cell",
+    "label": "Personal Hotspot",
+    "ident": "Personal Hotspot"
+   },
+   {
+    "t": "Cell",
+    "label": "Show All",
+    "ident": "SHOW_ALL"
+   },
+   {
+    "t": "Cell",
+    "label": "Reset Usage"
+   },
+   {
+    "t": "Cell",
+    "label": "Transfer Phone Number",
+    "ident": "Transfer SIM via QRCode"
+   }
+  ],
+  "Personal Hotspot": [
+   {
+    "t": "Title",
+    "label": "_TtGC7SwiftUI32NavigationStackHosting"
+   },
+   {
+    "t": "Cell",
+    "label": "Wi-Fi Password",
+    "ident": "Wi-Fi Password"
+   },
+   {
+    "t": "Cell",
+    "label": "Data Usage",
+    "ident": "Data Usage"
+   },
+   {
+    "t": "Title",
+    "label": "Personal Hotspot"
+   }
+  ],
+  "Appearance": [
+   {
+    "t": "Title",
+    "label": "Settings"
+   },
+   {
+    "t": "Button",
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "t": "Button",
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "t": "Button",
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   },
+   {
+    "t": "Button",
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "t": "Button",
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "t": "Button",
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "t": "Button",
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "t": "Button",
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "t": "Button",
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "t": "Button",
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "t": "Button",
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "t": "Button",
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "t": "Button",
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "t": "Button",
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "t": "Button",
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "t": "Button",
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   },
+   {
+    "t": "Button",
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   },
+   {
+    "t": "Button",
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "t": "Button",
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   },
+   {
+    "t": "Button",
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   },
+   {
+    "t": "Button",
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   },
+   {
+    "t": "Button",
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "t": "Button",
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Developer": [
+   {
+    "t": "Title",
+    "label": "Developer"
+   },
+   {
+    "t": "Cell",
+    "label": "Paired Computers",
+    "ident": "PAIRED_MACS"
+   },
+   {
+    "t": "Cell",
+    "label": "Hang Detection",
+    "ident": "HANGTRACER_EXTERNAL_CONFIGURE"
+   },
+   {
+    "t": "Cell",
+    "label": "Performance Trace",
+    "ident": "PERFORMANCE_TRACE"
+   },
+   {
+    "t": "Cell",
+    "label": "Network Link Conditioner",
+    "ident": "NLC"
+   },
+   {
+    "t": "Cell",
+    "label": "Network Override",
+    "ident": "NCO"
+   },
+   {
+    "t": "Cell",
+    "label": "Quick Switch",
+    "ident": "QUICK_SWITCH"
+   },
+   {
+    "t": "Cell",
+    "label": "L4S",
+    "ident": "L4S_SETTINGS"
+   },
+   {
+    "t": "Cell",
+    "label": "Responsiveness",
+    "ident": "NetQualGroup"
+   },
+   {
+    "t": "Button",
+    "label": "Test"
+   },
+   {
+    "t": "Cell",
+    "label": "Diagnostics",
+    "ident": "UNIVERSAL_LINKS_DIAGNOSTICS"
+   },
+   {
+    "t": "Cell",
+    "label": "Authentication Services",
+    "ident": "AUTHENTICATION_SERVICES_DEVELOPER_SETTINGS"
+   },
+   {
+    "t": "Cell",
+    "label": "Passwords App Testing",
+    "ident": "PASSWORDS_DEVELOPER_SETTINGS"
+   },
+   {
+    "t": "Cell",
+    "label": "Home Extensions",
+    "ident": "HOME_EXTENSIONS"
+   },
+   {
+    "t": "Cell",
+    "label": "Development Postbacks",
+    "ident": "ADATTRIBUTIONKIT_DEVELOPMENT_POSTBACKS"
+   },
+   {
+    "t": "Cell",
+    "label": "Run Throughput Test",
+    "ident": "THROUGHPUT_TEST"
+   },
+   {
+    "t": "Cell",
+    "label": "Local Experiences",
+    "ident": "APP_CLIPS_LOCAL_EXPERIENCES"
+   },
+   {
+    "t": "Cell",
+    "label": "Diagnostics",
+    "ident": "APP_CLIPS_DIAGNOSTICS"
+   },
+   {
+    "t": "Cell",
+    "label": "Clear Experience Cache",
+    "ident": "APP_CLIPS_CLEAR_CACHES"
+   },
+   {
+    "t": "Cell",
+    "label": "Reset Media Services",
+    "ident": "RESET_MEDIA_SERVICES"
+   },
+   {
+    "t": "Cell",
+    "label": "TV Provider",
+    "ident": "VideoSubscriberAccountSettings"
+   },
+   {
+    "t": "Cell",
+    "label": "TV App",
+    "ident": "VideoSubscriberAccountTVAppSettings"
+   },
+   {
+    "t": "Cell",
+    "label": "Reindex All Items",
+    "ident": "REINDEX_ALL_ITEMS"
+   },
+   {
+    "t": "Cell",
+    "label": "Reindex All Items with Identifiers",
+    "ident": "REINDEX_ALL_ITEMS_WITH_IDENTIFIERS"
+   },
+   {
+    "t": "Cell",
+    "label": "Force Sync Shortcuts to Watch",
+    "ident": "SIRI_ACTIONS_SYNC_WATCHOS"
+   },
+   {
+    "t": "Cell",
+    "label": "Pre-Release Beta Firmware",
+    "ident": "AirPodsFirmwareSeeding"
+   },
+   {
+    "t": "Cell",
+    "label": "Enrollment SSO",
+    "ident": "DEVICE_MANAGEMENT_ESSO"
+   },
+   {
+    "t": "Cell",
+    "label": "App Managed Features",
+    "ident": "APP_MANAGED_FEATURES_DEVELOPER_SETTINGS"
+   },
+   {
+    "t": "Cell",
+    "label": "Metal HUD",
+    "ident": "METAL_HUD_CONFIG"
+   },
+   {
+    "t": "Cell",
+    "label": "Development Overrides",
+    "ident": "BACKGROUND_ASSETS_DEVELOPMENT_OVERRIDES"
+   },
+   {
+    "t": "Cell",
+    "label": "Wireless Insights",
+    "ident": "WIRELESS_INSIGHTS_TESTING.0"
+   }
+  ]
+ },
+ "routes": {
+  "Apple Account": [
+   {
+    "label": "Apple Account",
+    "ident": "com.apple.settings.primaryAppleAccount"
+   }
+  ],
+  "Wi-Fi": [
+   {
+    "label": "Wi-Fi",
+    "ident": "com.apple.settings.wifi"
+   }
+  ],
+  "Bluetooth": [
+   {
+    "label": "Bluetooth",
+    "ident": "com.apple.settings.bluetooth"
+   }
+  ],
+  "Cellular": [
+   {
+    "label": "Cellular",
+    "ident": "com.apple.settings.cellular"
+   }
+  ],
+  "Personal Hotspot": [
+   {
+    "label": "Personal Hotspot",
+    "ident": "com.apple.settings.personalHotspot"
+   }
+  ],
+  "Battery": [
+   {
+    "label": "Battery",
+    "ident": "com.apple.settings.battery"
+   }
+  ],
+  "VPN": [
+   {
+    "label": "VPN",
+    "ident": "com.apple.settings.vpn"
+   }
+  ],
+  "General": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   }
+  ],
+  "Accessibility": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   }
+  ],
+  "Action Button": [
+   {
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   }
+  ],
+  "Appearance": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Camera": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Control Center": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Display & Brightness": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Home Screen & App Library": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Search": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Siri": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "StandBy": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Wallpaper": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Notifications": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Sounds & Haptics": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Focus": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Screen Time": [
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Face ID & Passcode": [
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Emergency SOS": [
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Privacy & Security": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Game Center": [
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "iCloud": [
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Wallet & Apple Pay": [
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Apps": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Developer": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "General > About": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "About",
+    "ident": "com.apple.settings.general.about"
+   }
+  ],
+  "General > Software Update": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Software Update",
+    "ident": "com.apple.settings.general.softwareUpdate"
+   }
+  ],
+  "General > iPhone Storage": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "iPhone Storage",
+    "ident": "com.apple.settings.general.deviceStorage"
+   }
+  ],
+  "General > AppleCare & Warranty": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "AppleCare & Warranty",
+    "ident": "com.apple.settings.general.appleCareAndWarranty"
+   }
+  ],
+  "General > AirDrop": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "AirDrop",
+    "ident": "com.apple.settings.general.airDrop"
+   }
+  ],
+  "General > AirPlay & Continuity": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "AirPlay & Continuity",
+    "ident": "com.apple.settings.general.airPlayAndContinuity"
+   }
+  ],
+  "General > Picture in Picture": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Picture in Picture",
+    "ident": "com.apple.settings.general.pictureInPicture"
+   }
+  ],
+  "General > Screen Capture": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Screen Capture",
+    "ident": "com.apple.settings.general.screenCapture"
+   }
+  ],
+  "General > CarPlay": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "CarPlay",
+    "ident": "com.apple.settings.general.carPlay"
+   }
+  ],
+  "General > AutoFill & Passwords": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "AutoFill & Passwords",
+    "ident": "com.apple.settings.general.autoFillAndPasswords"
+   }
+  ],
+  "General > Background App Refresh": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Background App Refresh",
+    "ident": "com.apple.settings.general.backgroundAppRefresh"
+   }
+  ],
+  "General > Date & Time": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Date & Time",
+    "ident": "com.apple.settings.general.dateAndTime"
+   }
+  ],
+  "General > Dictionary": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Dictionary",
+    "ident": "com.apple.settings.general.dictionary"
+   }
+  ],
+  "General > Fonts": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Fonts",
+    "ident": "com.apple.settings.general.fonts"
+   }
+  ],
+  "General > Keyboard": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Keyboard",
+    "ident": "com.apple.settings.general.keyboard"
+   }
+  ],
+  "General > Language & Region": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Language & Region",
+    "ident": "com.apple.settings.general.languageAndRegion"
+   }
+  ],
+  "General > Trackpad": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Trackpad",
+    "ident": "com.apple.settings.general.pointerDevice"
+   }
+  ],
+  "General > TV Provider": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "TV Provider",
+    "ident": "com.apple.settings.general.tvProvider"
+   }
+  ],
+  "General > VPN & Device Management": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "VPN & Device Management",
+    "ident": "com.apple.settings.general.vpnAndDeviceManagement"
+   }
+  ],
+  "General > Legal & Regulatory": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Legal & Regulatory",
+    "ident": "com.apple.settings.general.legalAndRegulatory"
+   }
+  ],
+  "General > Transfer or Reset iPhone": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Transfer or Reset iPhone",
+    "ident": "com.apple.settings.general.transferOrResetDevice"
+   }
+  ],
+  "General > Shut Down": [
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   },
+   {
+    "label": "Shut Down",
+    "ident": "com.apple.settings.general.shutDown"
+   }
+  ],
+  "Accessibility > Battery": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Battery",
+    "ident": "com.apple.settings.battery"
+   }
+  ],
+  "Accessibility > VPN": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "VPN",
+    "ident": "com.apple.settings.vpn"
+   }
+  ],
+  "Accessibility > General": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   }
+  ],
+  "Accessibility > Accessibility": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   }
+  ],
+  "Accessibility > Action Button": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   }
+  ],
+  "Accessibility > Appearance": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Accessibility > Camera": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Accessibility > Control Center": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Accessibility > Display & Brightness": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Accessibility > Home Screen & App Library": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Accessibility > Search": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Accessibility > Siri": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "Accessibility > StandBy": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Accessibility > Wallpaper": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Accessibility > Notifications": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Accessibility > Sounds & Haptics": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Accessibility > Focus": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Accessibility > Screen Time": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Accessibility > Face ID & Passcode": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Accessibility > Emergency SOS": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Accessibility > Privacy & Security": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Accessibility > Game Center": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "Accessibility > iCloud": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Accessibility > Wallet & Apple Pay": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Accessibility > Apps": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Accessibility > Developer": [
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Display & Brightness > Appearance": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Display & Brightness > Camera": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Display & Brightness > Control Center": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Display & Brightness > Display & Brightness": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Display & Brightness > Home Screen & App Library": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Display & Brightness > Search": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Display & Brightness > Siri": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "Display & Brightness > StandBy": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Display & Brightness > Wallpaper": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Display & Brightness > Notifications": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Display & Brightness > Sounds & Haptics": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Display & Brightness > Focus": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Display & Brightness > Screen Time": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Display & Brightness > Face ID & Passcode": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Display & Brightness > Emergency SOS": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Display & Brightness > Privacy & Security": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Display & Brightness > Game Center": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "Display & Brightness > iCloud": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Display & Brightness > Wallet & Apple Pay": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Display & Brightness > Apps": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Display & Brightness > Developer": [
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Privacy & Security > Location Services": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Location Services",
+    "ident": "LOCATION"
+   }
+  ],
+  "Privacy & Security > Tracking": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Tracking",
+    "ident": "USER_TRACKING"
+   }
+  ],
+  "Privacy & Security > Calendars": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Calendars",
+    "ident": "CALENDARS"
+   }
+  ],
+  "Privacy & Security > Contacts": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Contacts",
+    "ident": "CONTACTS"
+   }
+  ],
+  "Privacy & Security > Files & Folders": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Files & Folders",
+    "ident": "FILEACCESS"
+   }
+  ],
+  "Privacy & Security > Focus": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Focus",
+    "ident": "FOCUS"
+   }
+  ],
+  "Privacy & Security > Health": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Health",
+    "ident": "HEALTH"
+   }
+  ],
+  "Privacy & Security > Home": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Home",
+    "ident": "WILLOW"
+   }
+  ],
+  "Privacy & Security > Media & Apple Music": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Media & Apple Music",
+    "ident": "MEDIALIBRARY"
+   }
+  ],
+  "Privacy & Security > Passkeys Access for Web Browsers": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Passkeys Access for Web Browsers",
+    "ident": "PASSKEYS"
+   }
+  ],
+  "Privacy & Security > Photos": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Photos",
+    "ident": "PHOTOS"
+   }
+  ],
+  "Privacy & Security > Reminders": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Reminders",
+    "ident": "REMINDERS"
+   }
+  ],
+  "Privacy & Security > Wallet": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Wallet",
+    "ident": "WALLET"
+   }
+  ],
+  "Privacy & Security > Accessories": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Accessories",
+    "ident": "ACCESSORY_SETUP"
+   }
+  ],
+  "Privacy & Security > Bluetooth": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Bluetooth",
+    "ident": "BT_PERIPHERAL"
+   }
+  ],
+  "Privacy & Security > Camera": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Camera",
+    "ident": "CAMERA"
+   }
+  ],
+  "Privacy & Security > Critical Messages": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Critical Messages",
+    "ident": "CRITICAL_MESSAGES"
+   }
+  ],
+  "Privacy & Security > Local Network": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Local Network",
+    "ident": "LOCAL_NETWORK"
+   }
+  ],
+  "Privacy & Security > Microphone": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Microphone",
+    "ident": "MICROPHONE"
+   }
+  ],
+  "Privacy & Security > Motion & Fitness": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Motion & Fitness",
+    "ident": "MOTION"
+   }
+  ],
+  "Privacy & Security > Nearby Interactions": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Nearby Interactions",
+    "ident": "NEARBY_INTERACTIONS"
+   }
+  ],
+  "Privacy & Security > Research Sensor & Usage Data": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Research Sensor & Usage Data",
+    "ident": "ALMANAC"
+   }
+  ],
+  "Privacy & Security > Speech Recognition": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Speech Recognition",
+    "ident": "SPEECH_RECOGNITION"
+   }
+  ],
+  "Privacy & Security > Journaling Suggestions": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Journaling Suggestions",
+    "ident": "JOURNALING_SUGGESTIONS"
+   }
+  ],
+  "Privacy & Security > Blocked Contacts": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Blocked Contacts",
+    "ident": "BLOCKLIST"
+   }
+  ],
+  "Privacy & Security > Safety Check": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Safety Check",
+    "ident": "SAFETY_CHECK"
+   }
+  ],
+  "Privacy & Security > Sensitive Content Warning": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Sensitive Content Warning",
+    "ident": "NUDITY_DETECTION"
+   }
+  ],
+  "Privacy & Security > Analytics & Improvements": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Analytics & Improvements",
+    "ident": "PROBLEM_REPORTING"
+   }
+  ],
+  "Privacy & Security > Apple Advertising": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Apple Advertising",
+    "ident": "ADVERTISING"
+   }
+  ],
+  "Privacy & Security > Impersonation Risk Detection": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Impersonation Risk Detection",
+    "ident": "TRUST_INSIGHTS"
+   }
+  ],
+  "Privacy & Security > App Privacy Report": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "App Privacy Report",
+    "ident": "PRIVACY_REPORT"
+   }
+  ],
+  "Privacy & Security > Apple Intelligence Report": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Apple Intelligence Report",
+    "ident": "APPLE_INTELLIGENCE_REPORT"
+   }
+  ],
+  "Privacy & Security > Developer Mode": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Developer Mode",
+    "ident": "DeveloperModeController"
+   }
+  ],
+  "Privacy & Security > Wired Accessories": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Wired Accessories",
+    "ident": "InputAccessories"
+   }
+  ],
+  "Privacy & Security > Background Security Improvements": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Background Security Improvements",
+    "ident": "BACKGROUND_SECURITY_IMPROVEMENTS"
+   }
+  ],
+  "Privacy & Security > Stolen Device Protection": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Stolen Device Protection",
+    "ident": "STOLEN_DEVICE_PROTECTION"
+   }
+  ],
+  "Privacy & Security > Lockdown Mode": [
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   },
+   {
+    "label": "Lockdown Mode",
+    "ident": "LOCKDOWN_MODE"
+   }
+  ],
+  "Battery > Info": [
+   {
+    "label": "Battery",
+    "ident": "com.apple.settings.battery"
+   },
+   {
+    "label": "Info",
+    "ident": "info.circle.fill"
+   }
+  ],
+  "Battery > Charge to 100%": [
+   {
+    "label": "Battery",
+    "ident": "com.apple.settings.battery"
+   },
+   {
+    "label": "Charge to 100%",
+    "ident": "ClosableActionCardViewActionButtonIdentifier"
+   }
+  ],
+  "Battery > Battery Health": [
+   {
+    "label": "Battery",
+    "ident": "com.apple.settings.battery"
+   },
+   {
+    "label": "Battery Health",
+    "ident": "BATTERY_HEALTH_TITLE"
+   }
+  ],
+  "Battery > Charging": [
+   {
+    "label": "Battery",
+    "ident": "com.apple.settings.battery"
+   },
+   {
+    "label": "Charging",
+    "ident": "CHARGING_OPTIONS_IDENTIFIER"
+   }
+  ],
+  "Battery > Power Mode": [
+   {
+    "label": "Battery",
+    "ident": "com.apple.settings.battery"
+   },
+   {
+    "label": "Power Mode",
+    "ident": "POWER_MODE_SPECIFIER_IDENTIFIER"
+   }
+  ],
+  "Battery > Battery Percentage": [
+   {
+    "label": "Battery",
+    "ident": "com.apple.settings.battery"
+   },
+   {
+    "label": "Battery Percentage",
+    "ident": "BATTERY_PERCENTAGE_IDENTIFIER"
+   }
+  ],
+  "Battery > View All Battery Usage": [
+   {
+    "label": "Battery",
+    "ident": "com.apple.settings.battery"
+   },
+   {
+    "label": "View All Battery Usage",
+    "ident": "UsageLevelDetailsButton"
+   }
+  ],
+  "Notifications > Appearance": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Notifications > Camera": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Notifications > Control Center": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Notifications > Display & Brightness": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Notifications > Home Screen & App Library": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Notifications > Search": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Notifications > Siri": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "Notifications > StandBy": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Notifications > Wallpaper": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Notifications > Notifications": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Notifications > Sounds & Haptics": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Notifications > Focus": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Notifications > Screen Time": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Notifications > Face ID & Passcode": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Notifications > Emergency SOS": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Notifications > Privacy & Security": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Notifications > Game Center": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "Notifications > iCloud": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Notifications > Wallet & Apple Pay": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Notifications > Apps": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Notifications > Developer": [
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Sounds & Haptics > Action Button": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   }
+  ],
+  "Sounds & Haptics > Appearance": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Sounds & Haptics > Camera": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Sounds & Haptics > Control Center": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Sounds & Haptics > Display & Brightness": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Sounds & Haptics > Home Screen & App Library": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Sounds & Haptics > Search": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Sounds & Haptics > Siri": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "Sounds & Haptics > StandBy": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Sounds & Haptics > Wallpaper": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Sounds & Haptics > Notifications": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Sounds & Haptics > Sounds & Haptics": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Sounds & Haptics > Focus": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Sounds & Haptics > Screen Time": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Sounds & Haptics > Face ID & Passcode": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Sounds & Haptics > Emergency SOS": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Sounds & Haptics > Privacy & Security": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Sounds & Haptics > Game Center": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "Sounds & Haptics > iCloud": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Sounds & Haptics > Wallet & Apple Pay": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Sounds & Haptics > Apps": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Sounds & Haptics > Developer": [
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Focus > Appearance": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Focus > Camera": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Focus > Control Center": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Focus > Display & Brightness": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Focus > Home Screen & App Library": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Focus > Search": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Focus > Siri": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "Focus > StandBy": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Focus > Wallpaper": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Focus > Notifications": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Focus > Sounds & Haptics": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Focus > Focus": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Focus > Screen Time": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Focus > Face ID & Passcode": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Focus > Emergency SOS": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Focus > Privacy & Security": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Focus > Game Center": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "Focus > iCloud": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Focus > Wallet & Apple Pay": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Focus > Apps": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Focus > Developer": [
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Screen Time > Daily Average": [
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "label": "Daily Average",
+    "ident": "weekly-usage-summary-chart"
+   }
+  ],
+  "Screen Time > Allowed Contacts": [
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "label": "Allowed Contacts",
+    "ident": "communication-limits-row"
+   }
+  ],
+  "Screen Time > Always Allowed": [
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "label": "Always Allowed",
+    "ident": "alwaysAllowedRow"
+   }
+  ],
+  "Screen Time > Screen Time Schedule": [
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "label": "Screen Time Schedule",
+    "ident": "schedule-navigation-row"
+   }
+  ],
+  "Screen Time > Time Allowances": [
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "label": "Time Allowances"
+   }
+  ],
+  "Screen Time > Content & Privacy Restrictions": [
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "label": "Content & Privacy Restrictions"
+   }
+  ],
+  "Screen Time > Communication Safety": [
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "label": "Communication Safety"
+   }
+  ],
+  "Screen Time > Passcode & Management": [
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   },
+   {
+    "label": "Passcode & Management",
+    "ident": "ManageScreenTimeRow"
+   }
+  ],
+  "Camera > Accessibility": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   }
+  ],
+  "Camera > Action Button": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   }
+  ],
+  "Camera > Appearance": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Camera > Camera": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Camera > Control Center": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Camera > Display & Brightness": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Camera > Home Screen & App Library": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Camera > Search": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Camera > Siri": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "Camera > StandBy": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Camera > Wallpaper": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Camera > Notifications": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Camera > Sounds & Haptics": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Camera > Focus": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Camera > Screen Time": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Camera > Face ID & Passcode": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Camera > Emergency SOS": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Camera > Privacy & Security": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Camera > Game Center": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "Camera > iCloud": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Camera > Wallet & Apple Pay": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Camera > Apps": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Camera > Developer": [
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Siri > Accessibility": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   }
+  ],
+  "Siri > Action Button": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   }
+  ],
+  "Siri > Appearance": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Siri > Camera": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Siri > Control Center": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Siri > Display & Brightness": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Siri > Home Screen & App Library": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Siri > Search": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Siri > Siri": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "Siri > StandBy": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Siri > Wallpaper": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Siri > Notifications": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Siri > Sounds & Haptics": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Siri > Focus": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Siri > Screen Time": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Siri > Face ID & Passcode": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Siri > Emergency SOS": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Siri > Privacy & Security": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Siri > Game Center": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "Siri > iCloud": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Siri > Wallet & Apple Pay": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Siri > Apps": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Siri > Developer": [
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Control Center > Action Button": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   }
+  ],
+  "Control Center > Appearance": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Control Center > Camera": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Control Center > Control Center": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Control Center > Display & Brightness": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Control Center > Home Screen & App Library": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Control Center > Search": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Control Center > Siri": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "Control Center > StandBy": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Control Center > Wallpaper": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Control Center > Notifications": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Control Center > Sounds & Haptics": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Control Center > Focus": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Control Center > Screen Time": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Control Center > Face ID & Passcode": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Control Center > Emergency SOS": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Control Center > Privacy & Security": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Control Center > Game Center": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "Control Center > iCloud": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Control Center > Wallet & Apple Pay": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Control Center > Apps": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Control Center > Developer": [
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Home Screen & App Library > Accessibility": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   }
+  ],
+  "Home Screen & App Library > Action Button": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   }
+  ],
+  "Home Screen & App Library > Appearance": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Home Screen & App Library > Camera": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Home Screen & App Library > Control Center": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Home Screen & App Library > Display & Brightness": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Home Screen & App Library > Home Screen & App Library": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Home Screen & App Library > Search": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Home Screen & App Library > Siri": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "Home Screen & App Library > StandBy": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Home Screen & App Library > Wallpaper": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Home Screen & App Library > Notifications": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Home Screen & App Library > Sounds & Haptics": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Home Screen & App Library > Focus": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Home Screen & App Library > Screen Time": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Home Screen & App Library > Face ID & Passcode": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Home Screen & App Library > Emergency SOS": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Home Screen & App Library > Privacy & Security": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Home Screen & App Library > Game Center": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "Home Screen & App Library > iCloud": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Home Screen & App Library > Wallet & Apple Pay": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Home Screen & App Library > Apps": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Home Screen & App Library > Developer": [
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Search > VPN": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "VPN",
+    "ident": "com.apple.settings.vpn"
+   }
+  ],
+  "Search > General": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   }
+  ],
+  "Search > Accessibility": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   }
+  ],
+  "Search > Action Button": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   }
+  ],
+  "Search > Appearance": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Search > Camera": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Search > Control Center": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Search > Display & Brightness": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Search > Home Screen & App Library": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Search > Search": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Search > Siri": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "Search > StandBy": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Search > Wallpaper": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Search > Notifications": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Search > Sounds & Haptics": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Search > Focus": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Search > Screen Time": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Search > Face ID & Passcode": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Search > Emergency SOS": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Search > Privacy & Security": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Search > Game Center": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "Search > iCloud": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Search > Wallet & Apple Pay": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Search > Apps": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Search > Developer": [
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "StandBy > Action Button": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   }
+  ],
+  "StandBy > Appearance": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "StandBy > Camera": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "StandBy > Control Center": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "StandBy > Display & Brightness": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "StandBy > Home Screen & App Library": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "StandBy > Search": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "StandBy > Siri": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "StandBy > StandBy": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "StandBy > Wallpaper": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "StandBy > Notifications": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "StandBy > Sounds & Haptics": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "StandBy > Focus": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "StandBy > Screen Time": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "StandBy > Face ID & Passcode": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "StandBy > Emergency SOS": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "StandBy > Privacy & Security": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "StandBy > Game Center": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "StandBy > iCloud": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "StandBy > Wallet & Apple Pay": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "StandBy > Apps": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "StandBy > Developer": [
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Wallpaper > Action Button": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   }
+  ],
+  "Wallpaper > Appearance": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Wallpaper > Camera": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Wallpaper > Control Center": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Wallpaper > Display & Brightness": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Wallpaper > Home Screen & App Library": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Wallpaper > Search": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Wallpaper > Siri": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "Wallpaper > StandBy": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Wallpaper > Wallpaper": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Wallpaper > Notifications": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Wallpaper > Sounds & Haptics": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Wallpaper > Focus": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Wallpaper > Screen Time": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Wallpaper > Face ID & Passcode": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Wallpaper > Emergency SOS": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Wallpaper > Privacy & Security": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Wallpaper > Game Center": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "Wallpaper > iCloud": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Wallpaper > Wallet & Apple Pay": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Wallpaper > Apps": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Wallpaper > Developer": [
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Apps > Default Apps": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Default Apps",
+    "ident": "com.apple.Settings.Apps.DefaultApps"
+   }
+  ],
+  "Apps > App Store": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "App Store",
+    "ident": "com.apple.AppStore"
+   }
+  ],
+  "Apps > Calculator": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Calculator",
+    "ident": "com.apple.calculator"
+   }
+  ],
+  "Apps > Calendar": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Calendar",
+    "ident": "com.apple.mobilecal"
+   }
+  ],
+  "Apps > Clock": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Clock",
+    "ident": "com.apple.mobiletimer"
+   }
+  ],
+  "Apps > Compass": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Compass",
+    "ident": "com.apple.compass"
+   }
+  ],
+  "Apps > Connect": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Connect",
+    "ident": "com.apple.AppStoreConnect"
+   }
+  ],
+  "Apps > Contacts": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Contacts",
+    "ident": "com.apple.MobileAddressBook"
+   }
+  ],
+  "Apps > FaceTime": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "FaceTime",
+    "ident": "com.apple.facetime"
+   }
+  ],
+  "Apps > Files": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Files",
+    "ident": "com.apple.DocumentsApp"
+   }
+  ],
+  "Apps > Find My": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Find My",
+    "ident": "com.apple.findmy"
+   }
+  ],
+  "Apps > Fitness": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Fitness",
+    "ident": "com.apple.Fitness"
+   }
+  ],
+  "Apps > Freeform": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Freeform",
+    "ident": "com.apple.freeform"
+   }
+  ],
+  "Apps > Games": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Games",
+    "ident": "com.apple.games"
+   }
+  ],
+  "Apps > Health": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Health",
+    "ident": "com.apple.Health"
+   }
+  ],
+  "Apps > Home": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Home",
+    "ident": "com.apple.Home"
+   }
+  ],
+  "Apps > iTunes Store": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "iTunes Store",
+    "ident": "com.apple.MobileStore"
+   }
+  ],
+  "Apps > Journal": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Journal",
+    "ident": "com.apple.journal"
+   }
+  ],
+  "Apps > Magnifier": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Magnifier",
+    "ident": "com.apple.Magnifier"
+   }
+  ],
+  "Apps > Mail": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Mail",
+    "ident": "com.apple.mobilemail"
+   }
+  ],
+  "Apps > Maps": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Maps",
+    "ident": "com.apple.Maps"
+   }
+  ],
+  "Apps > Measure": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Measure",
+    "ident": "com.apple.measure"
+   }
+  ],
+  "Apps > Messages": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Messages",
+    "ident": "com.apple.MobileSMS"
+   }
+  ],
+  "Apps > Music": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Music",
+    "ident": "com.apple.Music"
+   }
+  ],
+  "Apps > News": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "News",
+    "ident": "com.apple.news"
+   }
+  ],
+  "Apps > Notes": [
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   },
+   {
+    "label": "Notes",
+    "ident": "com.apple.mobilenotes"
+   }
+  ],
+  "Cellular > Cellular Data": [
+   {
+    "label": "Cellular",
+    "ident": "com.apple.settings.cellular"
+   },
+   {
+    "label": "Cellular Data",
+    "ident": "MOBILE_DATA_SETTINGS"
+   }
+  ],
+  "Cellular > Personal Hotspot": [
+   {
+    "label": "Cellular",
+    "ident": "com.apple.settings.cellular"
+   },
+   {
+    "label": "Personal Hotspot",
+    "ident": "Personal Hotspot"
+   }
+  ],
+  "Cellular > Default Voice Line": [
+   {
+    "label": "Cellular",
+    "ident": "com.apple.settings.cellular"
+   },
+   {
+    "label": "Default Voice Line",
+    "ident": "VOICE_LINE_SETTINGS"
+   }
+  ],
+  "Cellular > System Services": [
+   {
+    "label": "Cellular",
+    "ident": "com.apple.settings.cellular"
+   },
+   {
+    "label": "System Services",
+    "ident": "System Services"
+   }
+  ],
+  "Cellular > Show All": [
+   {
+    "label": "Cellular",
+    "ident": "com.apple.settings.cellular"
+   },
+   {
+    "label": "Show All",
+    "ident": "SHOW_ALL"
+   }
+  ],
+  "Cellular > Reset Usage": [
+   {
+    "label": "Cellular",
+    "ident": "com.apple.settings.cellular"
+   },
+   {
+    "label": "Reset Usage"
+   }
+  ],
+  "Cellular > Transfer Phone Number": [
+   {
+    "label": "Cellular",
+    "ident": "com.apple.settings.cellular"
+   },
+   {
+    "label": "Transfer Phone Number",
+    "ident": "Transfer SIM via QRCode"
+   }
+  ],
+  "Personal Hotspot > Wi-Fi Password": [
+   {
+    "label": "Personal Hotspot",
+    "ident": "com.apple.settings.personalHotspot"
+   },
+   {
+    "label": "Wi-Fi Password",
+    "ident": "Wi-Fi Password"
+   }
+  ],
+  "Personal Hotspot > Data Usage": [
+   {
+    "label": "Personal Hotspot",
+    "ident": "com.apple.settings.personalHotspot"
+   },
+   {
+    "label": "Data Usage",
+    "ident": "Data Usage"
+   }
+  ],
+  "Appearance > General": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "General",
+    "ident": "com.apple.settings.general"
+   }
+  ],
+  "Appearance > Accessibility": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Accessibility",
+    "ident": "com.apple.settings.accessibility"
+   }
+  ],
+  "Appearance > Action Button": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Action Button",
+    "ident": "com.apple.settings.actionButton"
+   }
+  ],
+  "Appearance > Appearance": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   }
+  ],
+  "Appearance > Camera": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Camera",
+    "ident": "com.apple.settings.camera"
+   }
+  ],
+  "Appearance > Control Center": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Control Center",
+    "ident": "com.apple.settings.controlCenter"
+   }
+  ],
+  "Appearance > Display & Brightness": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Display & Brightness",
+    "ident": "com.apple.settings.displayAndBrightness"
+   }
+  ],
+  "Appearance > Home Screen & App Library": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Home Screen & App Library",
+    "ident": "com.apple.settings.homeScreen"
+   }
+  ],
+  "Appearance > Search": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Search",
+    "ident": "com.apple.settings.search"
+   }
+  ],
+  "Appearance > Siri": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Siri",
+    "ident": "com.apple.settings.siri"
+   }
+  ],
+  "Appearance > StandBy": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "StandBy",
+    "ident": "com.apple.settings.standBy"
+   }
+  ],
+  "Appearance > Wallpaper": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Wallpaper",
+    "ident": "com.apple.settings.wallpaper"
+   }
+  ],
+  "Appearance > Notifications": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Notifications",
+    "ident": "com.apple.settings.notifications"
+   }
+  ],
+  "Appearance > Sounds & Haptics": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Sounds & Haptics",
+    "ident": "com.apple.settings.sounds"
+   }
+  ],
+  "Appearance > Focus": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Focus",
+    "ident": "com.apple.settings.focus"
+   }
+  ],
+  "Appearance > Screen Time": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Screen Time",
+    "ident": "com.apple.settings.screenTime"
+   }
+  ],
+  "Appearance > Face ID & Passcode": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Face ID & Passcode",
+    "ident": "com.apple.settings.passcodeAndBiometrics"
+   }
+  ],
+  "Appearance > Emergency SOS": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Emergency SOS",
+    "ident": "com.apple.settings.sos"
+   }
+  ],
+  "Appearance > Privacy & Security": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Privacy & Security",
+    "ident": "com.apple.settings.privacyAndSecurity"
+   }
+  ],
+  "Appearance > Game Center": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Game Center",
+    "ident": "com.apple.settings.gameCenter"
+   }
+  ],
+  "Appearance > iCloud": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "iCloud",
+    "ident": "com.apple.settings.iCloud"
+   }
+  ],
+  "Appearance > Wallet & Apple Pay": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Wallet & Apple Pay",
+    "ident": "com.apple.settings.walletAndApplePay"
+   }
+  ],
+  "Appearance > Apps": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Apps",
+    "ident": "com.apple.settings.apps"
+   }
+  ],
+  "Appearance > Developer": [
+   {
+    "label": "Appearance",
+    "ident": "com.apple.settings.appearance"
+   },
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   }
+  ],
+  "Developer > Paired Computers": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Paired Computers",
+    "ident": "PAIRED_MACS"
+   }
+  ],
+  "Developer > Hang Detection": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Hang Detection",
+    "ident": "HANGTRACER_EXTERNAL_CONFIGURE"
+   }
+  ],
+  "Developer > Performance Trace": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Performance Trace",
+    "ident": "PERFORMANCE_TRACE"
+   }
+  ],
+  "Developer > Network Link Conditioner": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Network Link Conditioner",
+    "ident": "NLC"
+   }
+  ],
+  "Developer > Network Override": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Network Override",
+    "ident": "NCO"
+   }
+  ],
+  "Developer > Quick Switch": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Quick Switch",
+    "ident": "QUICK_SWITCH"
+   }
+  ],
+  "Developer > L4S": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "L4S",
+    "ident": "L4S_SETTINGS"
+   }
+  ],
+  "Developer > Responsiveness": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Responsiveness",
+    "ident": "NetQualGroup"
+   }
+  ],
+  "Developer > Test": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Test"
+   }
+  ],
+  "Developer > Diagnostics": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Diagnostics",
+    "ident": "APP_CLIPS_DIAGNOSTICS"
+   }
+  ],
+  "Developer > Authentication Services": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Authentication Services",
+    "ident": "AUTHENTICATION_SERVICES_DEVELOPER_SETTINGS"
+   }
+  ],
+  "Developer > Passwords App Testing": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Passwords App Testing",
+    "ident": "PASSWORDS_DEVELOPER_SETTINGS"
+   }
+  ],
+  "Developer > Home Extensions": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Home Extensions",
+    "ident": "HOME_EXTENSIONS"
+   }
+  ],
+  "Developer > Development Postbacks": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Development Postbacks",
+    "ident": "ADATTRIBUTIONKIT_DEVELOPMENT_POSTBACKS"
+   }
+  ],
+  "Developer > Run Throughput Test": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Run Throughput Test",
+    "ident": "THROUGHPUT_TEST"
+   }
+  ],
+  "Developer > Local Experiences": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Local Experiences",
+    "ident": "APP_CLIPS_LOCAL_EXPERIENCES"
+   }
+  ],
+  "Developer > Clear Experience Cache": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Clear Experience Cache",
+    "ident": "APP_CLIPS_CLEAR_CACHES"
+   }
+  ],
+  "Developer > Reset Media Services": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Reset Media Services",
+    "ident": "RESET_MEDIA_SERVICES"
+   }
+  ],
+  "Developer > TV Provider": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "TV Provider",
+    "ident": "VideoSubscriberAccountSettings"
+   }
+  ],
+  "Developer > TV App": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "TV App",
+    "ident": "VideoSubscriberAccountTVAppSettings"
+   }
+  ],
+  "Developer > Reindex All Items": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Reindex All Items",
+    "ident": "REINDEX_ALL_ITEMS"
+   }
+  ],
+  "Developer > Reindex All Items with Identifiers": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Reindex All Items with Identifiers",
+    "ident": "REINDEX_ALL_ITEMS_WITH_IDENTIFIERS"
+   }
+  ],
+  "Developer > Force Sync Shortcuts to Watch": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Force Sync Shortcuts to Watch",
+    "ident": "SIRI_ACTIONS_SYNC_WATCHOS"
+   }
+  ],
+  "Developer > Pre-Release Beta Firmware": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Pre-Release Beta Firmware",
+    "ident": "AirPodsFirmwareSeeding"
+   }
+  ],
+  "Developer > Enrollment SSO": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Enrollment SSO",
+    "ident": "DEVICE_MANAGEMENT_ESSO"
+   }
+  ],
+  "Developer > App Managed Features": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "App Managed Features",
+    "ident": "APP_MANAGED_FEATURES_DEVELOPER_SETTINGS"
+   }
+  ],
+  "Developer > Metal HUD": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Metal HUD",
+    "ident": "METAL_HUD_CONFIG"
+   }
+  ],
+  "Developer > Development Overrides": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Development Overrides",
+    "ident": "BACKGROUND_ASSETS_DEVELOPMENT_OVERRIDES"
+   }
+  ],
+  "Developer > Wireless Insights": [
+   {
+    "label": "Developer",
+    "ident": "com.apple.settings.developer"
+   },
+   {
+    "label": "Wireless Insights",
+    "ident": "WIRELESS_INSIGHTS_TESTING.0"
+   }
+  ]
+ },
+ "mapped_at": null
+}

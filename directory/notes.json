@@ -1,0 +1,40 @@
+{
+ "name": "Notes",
+ "bundle": "com.apple.mobilenotes",
+ "aliases": [],
+ "private": true,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "Folders",
+    "ident": "BackButton",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "More",
+    "ident": "TopOverflowBarButtonItem",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "SearchField",
+    "label": "Search",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "Dictate",
+    "in": "Toolbar"
+   },
+   {
+    "t": "Button",
+    "label": "New note",
+    "in": "Toolbar"
+   }
+  ]
+ },
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-06"
+}

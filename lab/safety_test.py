@@ -1,0 +1,343 @@
+import ast
+import asyncio
+import pathlib
+import time
+
+from iphone_cua import phone as pmod
+from iphone_cua.config import Config
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+results = []
+killed = []
+
+
+def check(name, cond):
+    results.append((name, cond))
+    print(("PASS " if cond else "FAIL ") + name)
+
+
+class FakeHid:
+    def __init__(self, stall=None):
+        self.events = []
+        self.stall = stall
+
+    async def send_digitizer(self, x, y, kind, **kw):
+        self.events.append(("touch", kind))
+        if self.stall == ("touch", kind):
+            await asyncio.sleep(10)
+
+    async def send_button(self, page, code, state):
+        self.events.append(("button", page, code, state))
+        if self.stall == ("button", state):
+            await asyncio.sleep(10)
+
+
+class FakeDvt:
+    def __init__(self, rsd):
+        pass
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *a):
+        return False
+
+
+class FakePc(FakeDvt):
+    async def kill(self, pid):
+        killed.append(pid)
+
+
+def phone_with(hid):
+    ph = pmod.Phone(Config())
+
+    async def get_hid():
+        return hid
+    ph.hid = get_hid
+    return ph
+
+
+def held(events):
+    down = {}
+    for e in events:
+        if e[0] == "touch":
+            down["touch"] = e[1] in (pmod.DIGITIZER_EVENT_START, pmod.DIGITIZER_EVENT_POSITION)
+        else:
+            down[e[1:3]] = e[3] == pmod.HID_BUTTON_STATE_DOWN
+    return [k for k, v in down.items() if v]
+
+
+async def cancel_mid(coro, after=0.02):
+    t = asyncio.create_task(coro)
+    await asyncio.sleep(after)
+    t.cancel()
+    try:
+        await t
+    except BaseException:
+        pass
+
+
+async def hid_cases():
+    h = FakeHid()
+    await cancel_mid(phone_with(h).tap(0.5, 0.5))
+    check("tap cancelled mid-press still lifts the finger", h.events[-1] == ("touch", pmod.DIGITIZER_EVENT_END) and not held(h.events))
+    h = FakeHid()
+    await cancel_mid(phone_with(h).drag_pt(200, 700, 200, 300, 0.3, 0.25), 0.1)
+    check("drag cancelled mid-move still lifts the finger", not held(h.events))
+    h = FakeHid()
+    await cancel_mid(phone_with(h).button("lock"))
+    check("lock button cancelled mid-press is released", not held(h.events) and len(h.events) == 2)
+    h = FakeHid()
+    await cancel_mid(phone_with(h).hid_keys("Hello World"), 0.12)
+    check("typing cancelled mid-key releases the key and shift", not held(h.events) and len(h.events) > 2)
+    h = FakeHid(stall=("button", pmod.HID_BUTTON_STATE_DOWN))
+    await cancel_mid(phone_with(h).button("home"), 0.05)
+    check("release is sent even when the press itself was cancelled", not held(h.events))
+    h = FakeHid()
+    ph = phone_with(h)
+    await ph.hid_keys("Ab\n")
+    check("typing sends balanced key events", not held(h.events) and len(h.events) == 8)
+
+
+class FakeWda:
+    def __init__(self):
+        self.taps = 0
+        self.base = None
+        self.ok_at = 0.0
+
+    async def ping(self):
+        return False
+
+    async def source_xml(self):
+        return "<x/>"
+
+
+async def passcode_cases():
+    pmod.passcode = lambda: "123456"
+    ph = pmod.Phone(Config())
+    ph.wda = FakeWda()
+    taps = []
+    states = {"locked": True, "backlight": "off", "entered": [0, 1, 1]}
+
+    async def is_locked():
+        return states["locked"]
+
+    async def backlight():
+        return states["backlight"]
+
+    async def tap(x, y):
+        taps.append((x, y))
+
+    async def nothing(*a, **k):
+        return None
+
+    async def screen_state():
+        return "passcode", []
+
+    async def entered():
+        return states["entered"].pop(0) if states["entered"] else 1
+    ph.is_locked, ph.backlight, ph.tap, ph.button, ph.drag = is_locked, backlight, tap, nothing, nothing
+    ph.screen_state, ph.entered_count = screen_state, entered
+    ph.guard.read = lambda: {"unverified": 0}
+    ph.guard.bump = lambda: taps.append("submit")
+
+    ph.passcode_left = 0
+    try:
+        await ph.unlock()
+        ok = False
+    except pmod.HumanNeeded as e:
+        ok = "used" in str(e)
+    check("no passcode entry without a session budget", ok and not taps)
+
+    ph.passcode_left = 1
+    states["backlight"] = "activeOn"
+    try:
+        await ph.unlock()
+        ok = False
+    except pmod.HumanNeeded as e:
+        ok = "screen" in str(e)
+    check("locked phone with its screen on is left alone (the owner may be using it)", ok and not taps and ph.passcode_left == 1)
+
+    states["backlight"] = "off"
+    try:
+        await ph.unlock()
+        ok = False
+    except pmod.HumanNeeded as e:
+        ok = "did not register" in str(e)
+    check("a digit that doesn't register stops entry before submit, with no re-tap", ok and len(taps) == 2 and "submit" not in taps)
+    n = len(taps)
+    try:
+        await ph.unlock()
+        ok = False
+    except pmod.HumanNeeded as e:
+        ok = "used" in str(e)
+    check("second unlock in the same session is refused", ok and len(taps) == n and ph.passcode_left == 0)
+
+
+async def prompt_case():
+    ph = pmod.Phone(Config())
+    ph.wda = FakeWda()
+    taps = []
+
+    async def visible():
+        return True
+
+    async def never(*a, **k):
+        taps.append(a)
+
+    async def run_forever(cfg):
+        await asyncio.sleep(30)
+
+    class Svc:
+        def __init__(self, rsd):
+            pass
+        run = staticmethod(run_forever)
+    pmod.XCUITestService = Svc
+    ph.prompt_visible = visible
+    ph.tap = never
+    t0 = time.time()
+    try:
+        await ph._launch(object(), None, t0)
+        ok = False
+    except pmod.HumanNeeded as e:
+        ok = "the owner enters it" in str(e)
+    check("UI Automation prompt without a session answer is handed to the owner; the agent types nothing", ok and not taps)
+    check("runner launch keeps waiting in the background for the owner", ph.runner_task is not None and not ph.runner_task.done())
+    ph.runner_task.cancel()
+
+
+async def runner_kill_case():
+    pmod.DvtProvider = FakeDvt
+    pmod.ProcessControl = FakePc
+    ph = pmod.Phone(Config())
+    ph.rsd = object()
+
+    async def procs(*needles):
+        return [{"pid": 4242, "path": pmod.RUNNER_EXE}] if pmod.RUNNER_EXE in needles else []
+
+    async def conn():
+        return object()
+
+    async def no_close():
+        return None
+    ph.processes, ph.connect, ph.wda.close_session = procs, conn, no_close
+    pid = await ph.stop_runner()
+    check("stop_runner kills the runner by process name", killed == [4242] and pid == [4242])
+
+
+async def daemon_cases():
+    from iphone_cua import daemon as d
+    calls = []
+
+    async def rec(name, value=None):
+        calls.append(name)
+        return value
+
+    ph = d.phone
+    ph.rsd = object()
+    ph.stop_runner = lambda kill=True: rec("stop_runner")
+    ph.button = lambda name: rec("button " + name)
+    ph.close = lambda: rec("close")
+    locked = {"v": False}
+    ph.is_locked = lambda: rec("is_locked", locked["v"])
+    d.web.close = lambda: rec("web_close")
+    d.pmap.flush = lambda force=False: rec("flush")
+    d.gate.log = [{"event": "ended by the agent", "via": "agent"}]
+    await d._end_session()
+    check("agent end: runner stopped, phone locked, tunnel closed", calls[-3:] == ["is_locked", "button lock", "close"] and "stop_runner" in calls)
+    calls.clear()
+    locked["v"] = True
+    await d._end_session()
+    check("agent end on an already locked phone presses nothing (no screen wake)", "button lock" not in calls and calls[-1] == "close")
+    calls.clear()
+    locked["v"] = False
+    d.gate.log = [{"event": "stopped from the app", "via": "app"}]
+    await d._end_session()
+    check("The owner stops from the phone: no lock press under the owner's hand", "button lock" not in calls and calls[-1] == "close")
+    check("session end leaves no passcode or prompt budget",
+          ph.passcode_left == 0 and ph.prompt_left == 0 and d.keepalive["session"] is None)
+
+    d.cfg.require_consent = False
+    ph.wda.ok_at = time.time()
+
+    async def false():
+        return False
+    ph.is_locked = false
+    ph.passcode_left = 0
+    d.keepalive["last_act"] = time.time()
+    d.keepalive["awake"] = None
+
+    async def bl():
+        return "activeOn"
+    ph.backlight = bl
+    d.awake = lambda on: calls.append(f"awake {on}")
+    await d.ensure_ready(need_runner=False)
+    first = (ph.passcode_left, ph.prompt_left)
+    ph.passcode_left = ph.prompt_left = 0
+    await d.ensure_ready(need_runner=False)
+    check("one passcode entry and one prompt answer per session, not per call",
+          first == (1, 1) and ph.passcode_left == 0 and ph.prompt_left == 0)
+    d.keepalive["task"].cancel()
+
+    drags = []
+
+    async def drag(x1, y1, x2, y2, secs=0.25, hold=0.0, rest=False):
+        drags.append((y1, y2))
+    d.drag_fast = drag
+    d.last["kbtop"] = 538
+    for args in (("up",), ("down",), ("up", 420), ("down", -420)):
+        await d.scroll_toward(*args)
+    ys = [y for pair in drags for y in pair] + list(d.above_keyboard(874 * 0.75, 874 * 0.3))
+    check("scrolls with the keyboard up stay above the keyboard (no stray key presses)", ys and max(ys) < 538)
+    d.last["kbtop"] = None
+
+
+def static_case():
+    files = {p.name: p.read_text() for p in (ROOT / "iphone_cua").glob("*.py")}
+    others = "".join(v for k, v in files.items() if k != "keylog.py")
+    check("no phone log streaming in the daemon outside keylog.py", "OsTraceService" not in others and "syslog" not in others)
+    users = [k for k, v in files.items() if "KeyLog" in v and k != "keylog.py"]
+    tree = ast.parse(files["phone.py"])
+    callers = [f.name for f in ast.walk(tree) if isinstance(f, ast.AsyncFunctionDef)
+               and any(isinstance(n, ast.Call) and getattr(n.func, "id", None) == "KeyLog" for n in ast.walk(f))]
+    check("the one-process key log is opened only while answering the prompt", users == ["phone.py"] and callers == ["_answer_prompt"])
+    extra = "".join((ROOT / p).read_text() for p in ("runner/CUACommands.m", "lab/proof_daemon.py", "lab/phone_proof.py"))
+    check("no phone log streaming in the runner route or the phone proof", "OsTraceService" not in extra and "syslog" not in extra)
+    runner = (ROOT / "runner/CUACommands.m").read_text()
+    check("runner never types when neither a keyboard came up nor a field took focus",
+          'if (![self focused:seen]) {\n      t[@"no_kb"] = @YES;\n      return YES;' in runner)
+    check("proof daemon never unlocks and follows the live consent", 'c.require_consent, c.auto_unlock = "127.0.0.1", PORT, True, False' in extra and "D.consent_active = consent_active" in extra)
+    check("no settings toggles (Reduce Motion guard removed)", "set_setting" not in "".join(files.values()))
+    import tempfile
+    from tools import wda_inject
+    with tempfile.TemporaryDirectory() as td:
+        w = pathlib.Path(td)
+        (w / "WebDriverAgentRunner").mkdir()
+        (w / "WebDriverAgentLib" / "Utilities").mkdir(parents=True)
+        (w / "WebDriverAgentRunner" / "UITestingUITests.m").write_text(
+            "+ (void)setUp\n{\n" + wda_inject.KB_CALL + "  [super setUp];\n}\n"
+        )
+        (w / "WebDriverAgentLib" / "Utilities" / "FBConfiguration.m").write_text(
+            wda_inject.KB_METHOD + "\n  controller.predictionEnabled = NO;\n}\n"
+        )
+        wda_inject.preserve_keyboard_prefs(w)
+        wda_inject.preserve_keyboard_prefs(w)
+        ut = (w / "WebDriverAgentRunner" / "UITestingUITests.m").read_text()
+        fc = (w / "WebDriverAgentLib" / "Utilities" / "FBConfiguration.m").read_text()
+        check("wda_inject strips keyboard preference mutation idempotently (predictive text & autocorrect preserved)",
+              "configureDefaultKeyboardPreferences" not in ut and wda_inject.KB_GUARD in fc and fc.count("if (YES) { return; }") == 1)
+
+
+async def main():
+    static_case()
+    await hid_cases()
+    await passcode_cases()
+    await prompt_case()
+    await runner_kill_case()
+    await daemon_cases()
+    print(f"safety tests: {sum(c for _, c in results)}/{len(results)} passed")
+    if not all(c for _, c in results):
+        raise SystemExit(1)
+
+
+asyncio.run(main())

@@ -1,0 +1,8 @@
+{
+ "name": "Wallet",
+ "bundle": "com.apple.Passbook",
+ "aliases": [],
+ "private": true,
+ "screens": {},
+ "routes": {}
+}

@@ -1,0 +1,25 @@
+{
+ "name": "Calculator",
+ "bundle": "com.apple.calculator",
+ "aliases": [],
+ "private": false,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "History",
+    "ident": "SidebarButton",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Change Mode",
+    "ident": "Mode: scientific; unitConversion: false",
+    "in": "NavigationBar"
+   }
+  ]
+ },
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-06"
+}

@@ -1,0 +1,11 @@
+.venv/
+dd/
+wda/
+__pycache__/
+*.pyc
+evidence/*.png
+evidence/*syslog*.log
+state/
+design/icon/
+.sim/
+dd-build.log

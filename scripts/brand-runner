@@ -1,0 +1,29 @@
+#!/bin/zsh
+set -e
+cd "${0:A:h}/.."
+R="${1:-dd/Build/Products/Debug-iphoneos/WebDriverAgentRunner-Runner.app}"
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+mkdir -p "$T/A.xcassets/AppIcon.appiconset" "$T/out"
+ICONS="${ICONS:-design/icon-v2}"
+[[ -f "$ICONS/runner-1024.png" ]] || { echo "no $ICONS/runner-1024.png"; exit 1; }
+cp "$ICONS/runner-1024.png" "$T/A.xcassets/AppIcon.appiconset/"
+print -r -- '{"info":{"author":"xcode","version":1}}' > "$T/A.xcassets/Contents.json"
+print -r -- '{"images":[{"filename":"runner-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > "$T/A.xcassets/AppIcon.appiconset/Contents.json"
+xcrun actool --compile "$T/out" --platform iphoneos --minimum-deployment-target 18.0 --app-icon AppIcon \
+  --target-device iphone --output-partial-info-plist "$T/partial.plist" "$T/A.xcassets" > /dev/null
+rm -f "$R"/AppIcon*.png
+cp "$T/out/"* "$R/"
+P="$R/Info.plist"
+/usr/libexec/PlistBuddy -c "Delete :CFBundleIcons" -c "Delete :CFBundleIcons~ipad" "$P" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Merge $T/partial.plist" "$P"
+/usr/libexec/PlistBuddy -c "Delete :CFBundleDisplayName" "$P" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string Agent Gate Engine" "$P"
+/usr/libexec/PlistBuddy -c "Delete :SBAppTags" "$P" 2>/dev/null || true
+if [[ "$HIDE" == 1 ]]; then
+  /usr/libexec/PlistBuddy -c "Add :SBAppTags array" -c "Add :SBAppTags:0 string hidden" "$P"
+fi
+ID=$(codesign -dvv "$R" 2>&1 | sed -n 's/^Authority=\(Apple Development.*\)/\1/p' | head -1)
+codesign -d --entitlements - --xml "$R" > "$T/ent.plist" 2>/dev/null
+codesign -f -s "$ID" --entitlements "$T/ent.plist" --generate-entitlement-der "$R" 2>&1 | grep -v "replacing existing signature" || true
+codesign --verify --deep --strict "$R" && echo "branded and signed: $R ($ID)"

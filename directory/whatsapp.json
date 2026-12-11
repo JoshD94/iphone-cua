@@ -1,0 +1,10 @@
+{
+ "name": "WhatsApp",
+ "bundle": "net.whatsapp.WhatsApp",
+ "aliases": ["wa"],
+ "private": true,
+ "screens": {},
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-09"
+}

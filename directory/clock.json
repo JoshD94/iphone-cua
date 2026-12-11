@@ -1,0 +1,77 @@
+{
+ "name": "Clock",
+ "bundle": "com.apple.mobiletimer",
+ "aliases": [],
+ "private": false,
+ "screens": {
+  "root": [
+   {
+    "t": "Title",
+    "label": "Alarms"
+   },
+   {
+    "t": "Button",
+    "label": "Edit",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Add",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "World Clock",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Alarms",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Stopwatch",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Timers",
+    "in": "TabBar"
+   }
+  ]
+ },
+ "routes": {
+  "World Clock": [
+   {
+    "label": "World Clock",
+    "in": "TabBar"
+   }
+  ],
+  "Alarms": [
+   {
+    "label": "Alarms",
+    "in": "TabBar"
+   }
+  ],
+  "Stopwatch": [
+   {
+    "label": "Stopwatch",
+    "in": "TabBar"
+   }
+  ],
+  "Timers": [
+   {
+    "label": "Timers",
+    "in": "TabBar"
+   }
+  ]
+ },
+ "tabs": [
+  "World Clock",
+  "Alarms",
+  "Stopwatch",
+  "Timers"
+ ],
+ "mapped_at": "2026-12-06"
+}

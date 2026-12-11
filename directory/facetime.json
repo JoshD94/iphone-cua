@@ -1,0 +1,29 @@
+{
+ "name": "FaceTime",
+ "bundle": "com.apple.facetime",
+ "aliases": [],
+ "private": true,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "Edit",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "filter",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "New Call",
+    "ident": "NewFaceTimeCall",
+    "in": "Toolbar"
+   }
+  ]
+ },
+ "routes": {},
+ "tabs": [],
+ "mapped_at": "2026-12-06"
+}

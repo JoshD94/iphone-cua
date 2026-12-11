@@ -1,0 +1,8 @@
+pymobiledevice3==11.70.0
+mcp==2.3.0
+httpx==0.29.0
+starlette==1.10.0
+uvicorn==0.55.0
+pillow==13.0.0
+pyjwt==2.15.1
+pyflakes==4.1.0

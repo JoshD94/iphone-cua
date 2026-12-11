@@ -1,0 +1,59 @@
+{
+ "name": "Health",
+ "bundle": "com.apple.Health",
+ "aliases": [],
+ "private": true,
+ "screens": {
+  "root": [
+   {
+    "t": "Button",
+    "label": "Profile",
+    "in": "NavigationBar"
+   },
+   {
+    "t": "Button",
+    "label": "Summary",
+    "ident": "UIA.Health.Tab.Summary",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Sharing",
+    "ident": "UIA.Health.Tab.Sharing",
+    "in": "TabBar"
+   },
+   {
+    "t": "Button",
+    "label": "Browse",
+    "ident": "UIA.Health.Tab.Browse",
+    "in": "TabBar"
+   }
+  ]
+ },
+ "routes": {
+  "Summary": [
+   {
+    "label": "Summary",
+    "in": "TabBar"
+   }
+  ],
+  "Sharing": [
+   {
+    "label": "Sharing",
+    "in": "TabBar"
+   }
+  ],
+  "Browse": [
+   {
+    "label": "Browse",
+    "in": "TabBar"
+   }
+  ]
+ },
+ "tabs": [
+  "Summary",
+  "Sharing",
+  "Browse"
+ ],
+ "mapped_at": "2026-12-06"
+}
