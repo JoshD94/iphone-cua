@@ -1,5 +1,6 @@
 import asyncio
 import json
+import resource
 import struct
 
 from .config import STATE
@@ -53,8 +54,20 @@ async def _open(host, port, sem, timeout):
             return None
 
 
+def _width(want=600):
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    if soft < want + 64:
+        target = want + 64 if hard == resource.RLIM_INFINITY else min(want + 64, hard)
+        try:
+            resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
+            soft = target
+        except (ValueError, OSError):
+            pass
+    return max(16, min(want, soft - 64))
+
+
 async def scan(host, lo=FIRST, hi=LAST, width=600, timeout=1.5):
-    sem = asyncio.Semaphore(width)
+    sem = asyncio.Semaphore(_width(width))
     found = await asyncio.gather(*(_open(host, p, sem, timeout) for p in range(lo, hi + 1)))
     for port in (p for p in found if p):
         if await speaks_rp(host, port):
