@@ -22,7 +22,7 @@ from pymobiledevice3.remote.core_device.app_service import AppServiceService
 from pymobiledevice3.services.power_assertion import PowerAssertionService
 from pymobiledevice3.services.dvt.testmanaged.xcuitest import TestConfig, XCUITestService
 
-from . import prof
+from . import prof, rpdiscover
 from .config import STATE, Config, passcode
 from .keylog import KeyLog
 from .wda import Wda
@@ -123,11 +123,14 @@ class Phone:
                 if t == "usb":
                     tun = UserspaceRsdTunnel(serial=self.cfg.udid)
                 elif t == "rp":
-                    tun = UserspaceRsdTunnel(serial=self.cfg.udid, remotepairing_address=(self.cfg.rp_host, 49152))
+                    port = await rpdiscover.find_port(self.cfg.rp_host, self.cfg.rp_port)
+                    tun = UserspaceRsdTunnel(serial=self.cfg.udid, remotepairing_address=(self.cfg.rp_host, port))
                 else:
                     tun = UserspaceRsdTunnel(provider_factory=self._lan_provider)
                 self.rsd = await asyncio.wait_for(tun.aopen(), 20)
                 self.tunnel, self.transport = tun, t
+                if t == "rp":
+                    rpdiscover.remember(self.cfg.rp_host, port)
                 self.timings["tunnel_s"] = round(time.time() - t0, 2)
                 return self.rsd
             except Exception as e:
