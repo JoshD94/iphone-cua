@@ -28,6 +28,7 @@ class Config:
     agent_cidrs: list = field(default_factory=lambda: ["127.0.0.1/32"])
     lan_host: str = ""
     rp_host: str = ""
+    rp_port: int = 0
     transport: str = "auto"
     daemon_host: str = "0.0.0.0"
     consent_host: str = ""
