@@ -300,6 +300,7 @@ def unsettled(secs):
             except Exception as e:
                 log.info("confirm look failed: %r", e)
                 return
+            last["calm_at"] = 0.0
             last["unread"] = False
 
     confirm["task"] = asyncio.create_task(run())
@@ -313,6 +314,7 @@ async def calm():
     if gap > 0:
         await nap(gap)
     await cua({"do": "look", "wait": 0})
+    last["calm_at"] = 0.0
 
 
 def watch(until="change", wait=None, **extra):
