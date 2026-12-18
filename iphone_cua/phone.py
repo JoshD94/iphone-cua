@@ -299,7 +299,7 @@ class Phone:
         await self._hid_call(lambda h: press(h, lambda s: s.send_button(page, code, HID_BUTTON_STATE_DOWN),
                                              lambda s: s.send_button(page, code, HID_BUTTON_STATE_UP), hold))
 
-    async def tap(self, x, y, hold=0.025):
+    async def tap(self, x, y, hold=0.04):
         await self._hid_call(lambda h: press(h, lambda s: s.send_digitizer(x, y, DIGITIZER_EVENT_START),
                                              lambda s: s.send_digitizer(x, y, DIGITIZER_EVENT_END), hold))
 
