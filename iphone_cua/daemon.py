@@ -261,7 +261,7 @@ async def cua(body, max_items=120):
     elif v.get("why") == "nav":
         tot = (v.get("t") or {}).get("total", 0)
         if tot < 350:
-            unsettled(max(0.05, (360 - tot) / 1000.0) if tot > 0 else cfg.nav_settle_s)
+            unsettled(max(0.05, min(cfg.nav_settle_s, (360 - tot) / 1000.0)) if tot > 0 else cfg.nav_settle_s)
         else:
             last["calm_at"] = 0.0
     elif v.get("why") in ("stable", "settled"):

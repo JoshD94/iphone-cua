@@ -69,7 +69,7 @@ class Config:
     home_first_s: float = 0.10
     steady_s: float = 0.03
     tap_first_s: float = 0.04
-    nav_settle_s: float = 0.10
+    nav_settle_s: float = 0.12
     drag_dur_s: float = 0.14
     drag_hold_s: float = 0.08
     scroll_read_s: float = 0.02
