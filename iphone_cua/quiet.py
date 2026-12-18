@@ -21,41 +21,47 @@ def ensure_ocr():
     return OCR_BIN
 
 
-_ocr_proc = None
+_ocr_procs = {}
 _ocr_lock = asyncio.Lock()
 
 
 async def close_ocr():
-    global _ocr_proc
-    p, _ocr_proc = _ocr_proc, None
-    if p is not None and p.returncode is None:
-        with contextlib.suppress(Exception):
-            p.stdin.close()
-        with contextlib.suppress(Exception):
-            p.terminate()
-        with contextlib.suppress(Exception):
-            await asyncio.wait_for(p.wait(), 2)
+    procs = list(_ocr_procs.values())
+    _ocr_procs.clear()
+    for p in procs:
+        if p is not None and p.returncode is None:
+            with contextlib.suppress(Exception):
+                p.stdin.close()
+            with contextlib.suppress(Exception):
+                p.terminate()
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(p.wait(), 2)
 
 
-async def ocr(png):
-    global _ocr_proc
+async def ocr(png, fast=False):
     ensure_ocr()
-    t0 = time.time()
+    t0 = time.perf_counter()
+    key = "fast" if fast else "accurate"
+    cmd = [str(OCR_BIN), "--server", "--fast"] if fast else [str(OCR_BIN), "--server"]
     async with _ocr_lock:
         for attempt in range(2):
-            if _ocr_proc is None or _ocr_proc.returncode is not None:
-                _ocr_proc = await asyncio.create_subprocess_exec(
-                    str(OCR_BIN), "--server", stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
+            p = _ocr_procs.get(key)
+            if p is None or p.returncode is not None:
+                p = await asyncio.create_subprocess_exec(
+                    *cmd, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
+                _ocr_procs[key] = p
             try:
-                _ocr_proc.stdin.write(struct.pack(">I", len(png)) + png)
-                await _ocr_proc.stdin.drain()
-                out = await _ocr_proc.stdout.readline()
+                p.stdin.write(struct.pack(">I", len(png)) + png)
+                await p.stdin.drain()
+                out = await p.stdout.readline()
                 if not out:
                     raise EOFError("ocr server closed")
-                prof.add("ocr", time.time() - t0)
+                prof.add("ocr", time.perf_counter() - t0)
                 return json.loads(out)
             except Exception:
-                await close_ocr()
+                _ocr_procs.pop(key, None)
+                with contextlib.suppress(Exception):
+                    p.terminate()
                 if attempt:
                     raise
 
