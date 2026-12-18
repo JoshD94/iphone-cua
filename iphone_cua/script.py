@@ -35,7 +35,7 @@ class Runner:
         self.last = last
         self.web = web
         self.route = route
-        self.dirty = True
+        self.dirty = not bool(last.get("targets") and last.get("rows") is not None and not last.get("quiet"))
 
     async def fresh(self):
         if self.dirty or not self.last.get("targets"):

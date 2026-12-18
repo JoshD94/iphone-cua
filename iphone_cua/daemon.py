@@ -247,7 +247,7 @@ async def cua(body, max_items=120):
     async with span("runner"):
         v = await phone.wda.cua(body)
     for k, ms in (v.get("t") or {}).items():
-        if isinstance(ms, (int, float)) and k in ("ax", "act", "kb", "keys", "total"):
+        if isinstance(ms, (int, float)) and k in ("front", "ax", "walk", "act", "kb", "keys", "total"):
             prof.add(f"r_{k}", ms / 1000)
     if v.get("tl"):
         prof.note("reads", f"{v.get('why')}: {v['tl'].strip()}")
@@ -258,7 +258,7 @@ async def cua(body, max_items=120):
                                           "why": v.get("why"), "tl": v.get("tl"), "runner_t": v.get("t")})
     if body.get("do") in ("open", "home") and v.get("why") != "stable":
         unsettled(cfg.switch_settle_s)
-    elif v.get("why") == "nav" and ((v.get("t") or {}).get("total", 0) < 340 or v.get("moving")):
+    elif v.get("why") == "nav" and (v.get("t") or {}).get("total", 0) < 280:
         unsettled(cfg.nav_settle_s)
     elif v.get("why") in ("stable", "settled", "nav") or (body.get("do") == "look" and body.get("wait") == 0):
         last["calm_at"] = 0.0
@@ -552,7 +552,7 @@ async def reveal(label, tries=12, ident=None, bars=False, top_first=False):
             await snapshot()
         H = (last.get("size") or phone.size)[1]
         hit = _match(last["targets"], label, ident)
-        if hit and (bars or hit.get("type") == "Tab" or 100 < hit["y"] < 760):
+        if hit and (bars or hit.get("bar") or hit.get("type") == "Tab" or 104 < hit["y"] < H - 70):
             return hit["x"], hit["y"]
         _, full = full_targets()
         tgt = hit or _match(full, label, ident)
@@ -941,7 +941,15 @@ async def act(op, args):
     if op == "tap":
         revealed = False
         try:
-            pt = resolve(args)
+            if args.get("label") and not args.get("id") and "x" not in args and need:
+                hit = _match(last["targets"], args["label"])
+                H = (last.get("size") or phone.size)[1]
+                if hit is None or (not hit.get("bar") and hit.get("type") != "Tab" and hit.get("ident") != "BackButton"
+                                   and not (104 < hit["y"] < H - 70)):
+                    raise KeyError(args["label"])
+                pt = (hit["x"], hit["y"])
+            else:
+                pt = resolve(args)
         except KeyError:
             if args.get("label") and need:
                 pt = await reveal(args["label"])

@@ -274,6 +274,25 @@ async def main():
     if d.confirm["task"]:
         d.confirm["task"].cancel()
 
+    hidden_row = [
+        ["NavigationBar", 0, 50, 402, 44, 0, "Settings", "", "", -1],
+        ["Button", 16, 20, 370, 44, 0, "General", "", "", -1],
+    ]
+    safe_row = [
+        ["NavigationBar", 0, 50, 402, 44, 0, "Settings", "", "", -1],
+        ["Button", 16, 260, 370, 44, 0, "General", "", "", -1],
+    ]
+    f.screens = [look(hidden_row, why="stable"), look(safe_row, why="settled"), look(GENERAL, why="nav")]
+    await d.cua({"do": "look", "wait": 0})
+    f.log.clear()
+    await d.act("tap", {"label": "General"})
+    taps = [x for x in f.log if x[0] == "tap"]
+    drags = [x for x in f.log if x[0] == "drag"]
+    check("tap on cell under Dynamic Island / NavBar scrolls into safe band before tapping", len(drags) >= 1 and bool(taps) and taps[-1][2] > 104)
+    d.last["calm_at"] = 0.0
+    if d.confirm["task"]:
+        d.confirm["task"].cancel()
+
     wcfg = Config()
     wcfg.transport = "rp"
     wcfg.wda_bind_ip = "192.0.2.10"
