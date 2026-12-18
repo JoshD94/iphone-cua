@@ -157,70 +157,6 @@ class Wda:
                         return bytes(buf[s:e + 2])
         return None
 
-
-class MjpegStream:
-    def __init__(self, url):
-        self.url = url
-        self.seq = 0
-        self.frame = None
-        self.ev = asyncio.Event()
-        self._task = None
-
-    async def __aenter__(self):
-        self._task = asyncio.create_task(self._run())
-        return self
-
-    async def __aexit__(self, *a):
-        if self._task and not self._task.done():
-            self._task.cancel()
-            try:
-                await self._task
-            except BaseException:
-                pass
-        self._task = None
-
-    async def _run(self):
-        try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=1.5)) as c:
-                async with c.stream("GET", self.url) as r:
-                    buf = bytearray()
-                    async for chunk in r.aiter_bytes(chunk_size=16384):
-                        buf.extend(chunk)
-                        while True:
-                            s = buf.find(b"\xff\xd8")
-                            if s < 0:
-                                buf.clear()
-                                break
-                            e = buf.find(b"\xff\xd9", s + 2)
-                            if e < 0:
-                                if s > 0:
-                                    del buf[:s]
-                                break
-                            self.frame = bytes(buf[s:e + 2])
-                            del buf[:e + 2]
-                            self.seq += 1
-                            self.ev.set()
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            self.ev.set()
-
-    async def next_frame(self, after_seq=None, timeout=1.0):
-        want = (self.seq if after_seq is None else after_seq) + 1
-        end = time.monotonic() + timeout
-        while self.seq < want:
-            rem = end - time.monotonic()
-            if rem <= 0 or (self._task and self._task.done()):
-                break
-            self.ev.clear()
-            if self.seq >= want:
-                break
-            try:
-                await asyncio.wait_for(self.ev.wait(), rem)
-            except asyncio.TimeoutError:
-                break
-        return self.frame, self.seq
-
     async def swipe_w3c(self, x1, y1, x2, y2, secs=0.25):
         acts = [{"type": "pointerMove", "duration": 0, "x": x1, "y": y1}, {"type": "pointerDown", "button": 0},
                 {"type": "pointerMove", "duration": int(secs * 1000), "x": x2, "y": y2},
@@ -311,3 +247,67 @@ class MjpegStream:
 
     async def cua(self, body, timeout=30):
         return await self._req("POST", "/cua", body, session=False, timeout=timeout)
+
+
+class MjpegStream:
+    def __init__(self, url):
+        self.url = url
+        self.seq = 0
+        self.frame = None
+        self.ev = asyncio.Event()
+        self._task = None
+
+    async def __aenter__(self):
+        self._task = asyncio.create_task(self._run())
+        return self
+
+    async def __aexit__(self, *a):
+        if self._task and not self._task.done():
+            self._task.cancel()
+            try:
+                await self._task
+            except BaseException:
+                pass
+        self._task = None
+
+    async def _run(self):
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(10.0, connect=1.5)) as c:
+                async with c.stream("GET", self.url) as r:
+                    buf = bytearray()
+                    async for chunk in r.aiter_bytes(chunk_size=16384):
+                        buf.extend(chunk)
+                        while True:
+                            s = buf.find(b"\xff\xd8")
+                            if s < 0:
+                                buf.clear()
+                                break
+                            e = buf.find(b"\xff\xd9", s + 2)
+                            if e < 0:
+                                if s > 0:
+                                    del buf[:s]
+                                break
+                            self.frame = bytes(buf[s:e + 2])
+                            del buf[:e + 2]
+                            self.seq += 1
+                            self.ev.set()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            self.ev.set()
+
+    async def next_frame(self, after_seq=None, timeout=1.0):
+        want = (self.seq if after_seq is None else after_seq) + 1
+        end = time.monotonic() + timeout
+        while self.seq < want:
+            rem = end - time.monotonic()
+            if rem <= 0 or (self._task and self._task.done()):
+                break
+            self.ev.clear()
+            if self.seq >= want:
+                break
+            try:
+                await asyncio.wait_for(self.ev.wait(), rem)
+            except asyncio.TimeoutError:
+                break
+        return self.frame, self.seq
