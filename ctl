@@ -1,6 +1,8 @@
 #!/bin/zsh
 cd "${0:A:h}"
-URL="${IPHONE_CUA_URL:-http://127.0.0.1:$(.venv/bin/python -m iphone_cua.config daemon_port)}"
+HOST="$(.venv/bin/python -m iphone_cua.config daemon_host)"
+[[ -z "$HOST" || "$HOST" == "0.0.0.0" ]] && HOST="127.0.0.1"
+URL="${IPHONE_CUA_URL:-http://$HOST:$(.venv/bin/python -m iphone_cua.config daemon_port)}"
 case "$1" in
   restart)
     "$0" stop

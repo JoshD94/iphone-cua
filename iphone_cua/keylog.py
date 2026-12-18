@@ -5,6 +5,8 @@ from pymobiledevice3.services.os_trace import OsTraceService
 
 PROMPT_PROC = "LocalAuthenticationUIService"
 KEY_NOTE = "(1008)"
+TUI_KEY = "-[TUIKeyboardInputManagerMux forwardInvocation:]"
+APPEARED = "viewDidAppear"
 
 
 class KeyLog:
@@ -12,8 +14,14 @@ class KeyLog:
         self.rsd = rsd
         self.proc = proc
         self.keys = 0
+        self.ax_keys = 0
+        self.tui_keys = 0
+        self._base_ax = 0
+        self._base_tui = 0
+        self.events = 0
         self.pid = None
         self.flowing = asyncio.Event()
+        self.appeared = asyncio.Event()
         self.changed = asyncio.Event()
         self.task = None
 
@@ -31,19 +39,41 @@ class KeyLog:
     def open(self):
         return self.task is not None and not self.task.done()
 
+    def reset_count(self):
+        self._base_ax = self.ax_keys
+        self._base_tui = self.tui_keys
+        self.keys = 0
+
+    def diag(self):
+        ax = self.ax_keys - self._base_ax
+        tui = self.tui_keys - self._base_tui
+        return f"ax={ax} tui={tui} ev={self.events} appeared={self.appeared.is_set()}"
+
+    def _bump(self):
+        self.keys = max(self.ax_keys - self._base_ax, self.tui_keys - self._base_tui)
+        self.changed.set()
+
     async def _run(self):
         pids = await OsTraceService(self.rsd).get_pid_list()
         procs = pids.get("Payload", pids)
-        self.pid = next((int(k) for k, v in procs.items() if v.get("ProcessName") == self.proc), None)
+        matches = [int(k) for k, v in procs.items() if v.get("ProcessName") == self.proc]
+        self.pid = max(matches) if matches else None
         if self.pid is None:
             return
         async for e in OsTraceService(self.rsd).syslog(pid=self.pid):
             if not e.filename.endswith(self.proc):
                 continue
+            self.events += 1
             self.flowing.set()
-            if e.message.startswith("Did post notification.") and KEY_NOTE in e.message:
-                self.keys += 1
-                self.changed.set()
+            msg = e.message or ""
+            if APPEARED in msg:
+                self.appeared.set()
+            if msg.startswith("Did post notification.") and KEY_NOTE in msg:
+                self.ax_keys += 1
+                self._bump()
+            elif TUI_KEY in msg:
+                self.tui_keys += 1
+                self._bump()
 
     async def wait_flowing(self, secs):
         try:
@@ -51,6 +81,13 @@ class KeyLog:
             return True
         except TimeoutError:
             return False
+
+    async def wait_ready(self, secs=0.75):
+        try:
+            await asyncio.wait_for(self.appeared.wait(), secs)
+            await asyncio.sleep(0.15)
+        except TimeoutError:
+            pass
 
     async def wait_keys(self, target, secs, settle=0.3):
         end = time.time() + secs

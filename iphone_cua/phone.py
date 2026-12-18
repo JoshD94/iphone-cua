@@ -105,6 +105,7 @@ class Phone:
         self.passcode_left = 0
         self.prompt_left = 0
         self.prompt_at = 0.0
+        self.prompt_err = ""
 
     async def _lan_provider(self):
         rec = await get_preferred_pair_record(self.cfg.udid, STATE)
@@ -463,21 +464,26 @@ class Phone:
         if self.guard.read()["unverified"] >= self.cfg.max_unverified_submits:
             return "passcode guard tripped; the owner must enter it by hand once"
         if self.prompt_left < 1:
-            return "this session's one prompt answer is used"
+            return f"this session's one prompt answer is used ({self.prompt_err})" if self.prompt_err else "this session's one prompt answer is used"
         self.prompt_left -= 1
         rows = self.cfg.prompt_rows
         async with KeyLog(await self.connect()) as keys:
             if not await keys.wait_flowing(self.cfg.prompt_log_wait_s):
                 return f"phone key log not flowing (pid {keys.pid}); nothing typed"
+            if hasattr(keys, "wait_ready"):
+                await keys.wait_ready()
             if not await self.prompt_visible():
                 return "prompt went away; nothing typed"
-            start = keys.keys
             await self._wake_for_keys()
+            if hasattr(keys, "reset_count"):
+                keys.reset_count()
+            start = keys.keys
             for i, d in enumerate(code[:-1]):
                 await self.tap(*self._key_xy(d, rows))
                 n = await keys.wait_keys(start + i + 1, 3.0) - start
                 if n != i + 1:
-                    return f"key {i} not confirmed in the phone log ({n}); stopped before submitting"
+                    extra = f" [{keys.diag()}]" if hasattr(keys, "diag") else ""
+                    return f"key {i} not confirmed in the phone log ({n}){extra}; stopped before submitting"
             self.guard.bump()
             await self.tap(*self._key_xy(code[-1], rows))
             await keys.wait_keys(start + len(code), 1.5)
@@ -635,7 +641,10 @@ class Phone:
     async def _prompt_up(self, when):
         why = await self._answer_prompt()
         if why is None:
+            self.prompt_err = ""
             return
+        if not why.startswith("this session's one prompt answer is used"):
+            self.prompt_err = why
         self.prompt_at = time.time()
         log.info("automation prompt up %s; not answered (%s); waiting for the owner", when, why)
         raise HumanNeeded(f"{PROMPT_HUMAN} (auto-answer: {why})")
@@ -654,6 +663,7 @@ class Phone:
         if answered:
             self.guard.clear()
         self.prompt_at = 0.0
+        self.prompt_err = ""
         self.timings["runner_start_s"] = round(time.time() - t0, 2)
         return {"runner": "up", "s": self.timings["runner_start_s"], "transport": self.transport,
                 **({"prompt": "answered"} if answered else {})}

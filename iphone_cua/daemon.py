@@ -148,6 +148,7 @@ def _init_session():
         keepalive["session"] = session_key()
         phone.passcode_left = 1
         phone.prompt_left = 1
+        phone.prompt_err = ""
         ids.__init__()
         last.update(shown=None, shown_app=None)
 
@@ -556,7 +557,9 @@ async def reveal(label, tries=12, ident=None, bars=False, top_first=False):
             direction = "up"
         sig = tuple(sorted((t["label"] or "") for t in last["targets"].values()))
         log.info("reveal ident=%s tgt=%s dir=%s top=%s", ident, tgt and tgt["y"], direction, topped)
-        if sig == prev and (not tgt or (prev_y is not None and abs(tgt["y"] - prev_y) < 5)):
+        same = sig == prev or (not tgt and prev is not None and len(sig) >= 4
+                               and len(set(sig) - set(prev)) <= 1 and len(set(prev) - set(sig)) <= 1)
+        if same and (not tgt or (prev_y is not None and abs(tgt["y"] - prev_y) < 5)):
             if hit and 0 < hit["y"] < H - 4:
                 return hit["x"], hit["y"]
             if direction == "down":
@@ -1396,6 +1399,7 @@ async def _end_session():
         phone.passcode_left = 0
         phone.prompt_left = 0
         phone.prompt_at = 0.0
+        phone.prompt_err = ""
 
 
 async def api_directory(request: Request):
