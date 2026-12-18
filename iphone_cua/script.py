@@ -35,7 +35,7 @@ class Runner:
         self.last = last
         self.web = web
         self.route = route
-        self.dirty = True
+        self.dirty = not bool(last.get("targets") and last.get("rows") is not None and not last.get("quiet"))
 
     async def fresh(self):
         if self.dirty or not self.last.get("targets"):
@@ -53,7 +53,7 @@ class Runner:
                 return hit
             if time.time() > end:
                 raise ScriptError(f"{'still showing' if gone else 'never saw'} {label!r} after {timeout}s")
-            await asyncio.sleep(0.15)
+            await asyncio.sleep(0.04)
 
     async def step(self, s):
         op = next((k for k in s if k in STEP_OPS), None)

@@ -3,7 +3,9 @@ import re
 from .compact import ABBR, CONTAINERS_SHOWN, INTERACTIVE
 
 TYPED = ("TextField", "SearchField", "SecureTextField", "TextView", "Switch")
+BARS = ("NavigationBar", "TabBar", "Toolbar")
 DOTTED = re.compile(r"[\w-]+(\.[\w-]+)+")
+LOWER_DOTTED = re.compile(r"[a-z][a-z0-9]*(\.[a-z0-9]+)+")
 
 
 def _cut(s, n):
@@ -33,13 +35,15 @@ def from_rows(rows, size, bundle=None, kb=False, ids=None, max_items=120, onscre
     def anc(i):
         if i in anc_cache:
             return anc_cache[i]
-        out = ()
+        out, in_bar = (), False
         p = rows[i][9]
         if p >= 0:
             pt, pl = rows[p][0], rows[p][6] or rows[p][8]
-            out = anc(p) + ((pl,) if pl and pt in INTERACTIVE else ())
-        anc_cache[i] = out
-        return out
+            pa, pb = anc(p)
+            out = pa + ((pl,) if pl and pt in INTERACTIVE else ())
+            in_bar = pb or pt in BARS
+        anc_cache[i] = (out, in_bar)
+        return out, in_bar
 
     for i, r in enumerate(rows):
         t, x, y, w, h, flags, label_full, value_full, ident = r[:9]
@@ -51,7 +55,7 @@ def from_rows(rows, size, bundle=None, kb=False, ids=None, max_items=120, onscre
         if not vis:
             continue
         enabled = not flags & 1
-        a = anc(i)
+        a, in_bar = anc(i)
         keep = False
         if t in INTERACTIVE:
             keep = bool(label_full or value_full or t in TYPED) if enabled else bool(label_full)
@@ -59,7 +63,7 @@ def from_rows(rows, size, bundle=None, kb=False, ids=None, max_items=120, onscre
             keep = True
         elif t in CONTAINERS_SHOWN and t != "NavigationBar":
             keep = True
-        if keep and label_full and (label_full in a or (re.fullmatch(r"[a-z][a-z0-9]*(\.[a-z0-9]+)+", label_full) and t != "StaticText")):
+        if keep and label_full and (label_full in a or (LOWER_DOTTED.fullmatch(label_full) and t != "StaticText")):
             keep = False
         if not keep:
             continue
@@ -80,7 +84,8 @@ def from_rows(rows, size, bundle=None, kb=False, ids=None, max_items=120, onscre
             it["focus"] = 1
         items.append(it)
         targets[eid] = {"x": x + w / 2, "y": y + h / 2, "type": t, "label": label, "rect": [x, y, w, h],
-                        "ident": r[8] or None, "value": it.get("v"), "full": label_full, "fv": value_full, "focus": bool(flags & 2)}
+                        "ident": r[8] or None, "value": it.get("v"), "full": label_full, "fv": value_full,
+                        "focus": bool(flags & 2), "bar": in_bar or t in BARS}
     return {"title": title, "items": items[:max_items], "keyboard": kb, "truncated": len(items) > max_items,
             "size": [W, H]}, targets
 

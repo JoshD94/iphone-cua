@@ -61,17 +61,17 @@ class Config:
     open_cap_s: float = 1.5
     fast: bool = True
     tap_via: str = "hid"
-    change_wait_s: float = 1.0
-    switch_settle_s: float = 0.3
-    scroll_wait_s: float = 2.0
-    read_gap_s: float = 0.05
-    change_min_s: float = 0.2
-    home_first_s: float = 0.15
-    steady_s: float = 0.06
-    tap_first_s: float = 0.08
-    nav_settle_s: float = 0.18
-    drag_dur_s: float = 0.18
-    drag_hold_s: float = 0.10
+    change_wait_s: float = 0.8
+    switch_settle_s: float = 0.18
+    scroll_wait_s: float = 1.6
+    read_gap_s: float = 0.02
+    change_min_s: float = 0.10
+    home_first_s: float = 0.10
+    steady_s: float = 0.03
+    tap_first_s: float = 0.04
+    nav_settle_s: float = 0.12
+    drag_dur_s: float = 0.14
+    drag_hold_s: float = 0.08
     scroll_read_s: float = 0.02
 
     @classmethod

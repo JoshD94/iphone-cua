@@ -190,6 +190,9 @@ async def ensure_ready(need_runner=True):
             awake(True)
             record("runner_start", t0, 0)
             return
+    if need_runner and runner_up() and keepalive["awake"] is not None and not was_idle and time.time() - phone.wda.ok_at < 15.0:
+        awake(True)
+        return
     lock_ttl = max(cfg.ready_cache_s, 20.0) if (need_runner and runner_up() and keepalive["awake"] is not None) else cfg.ready_cache_s
     locked = None if was_idle else phone.fresh("locked", lock_ttl)
     if locked is None:
@@ -226,6 +229,7 @@ def fast():
 
 
 def apply_look(v, max_items=120):
+    t0 = time.perf_counter()
     rows, size, app = v.get("rows") or [], v.get("size") or list(phone.size), v.get("bundle")
     snap, targets = from_rows(rows, size, app, bool(v.get("kb")), ids, max_items=max_items)
     name = directory.name_for(app) or app
@@ -233,6 +237,7 @@ def apply_look(v, max_items=120):
                 title=snap.get("title"), snap=snap, name=name, quiet=False, fresh=True, unread=True, why=v.get("why"),
                 kbtop=v.get("kbtop") if v.get("kb") else None)
     last["text"] = render_rows(snap, name)
+    prof.add("py_parse", time.perf_counter() - t0)
     return snap, name
 
 
@@ -242,7 +247,7 @@ async def cua(body, max_items=120):
     async with span("runner"):
         v = await phone.wda.cua(body)
     for k, ms in (v.get("t") or {}).items():
-        if isinstance(ms, (int, float)) and k in ("ax", "act", "kb", "keys", "total"):
+        if isinstance(ms, (int, float)) and k in ("front", "ax", "walk", "act", "kb", "keys", "total"):
             prof.add(f"r_{k}", ms / 1000)
     if v.get("tl"):
         prof.note("reads", f"{v.get('why')}: {v['tl'].strip()}")
@@ -254,8 +259,14 @@ async def cua(body, max_items=120):
     if body.get("do") in ("open", "home") and v.get("why") != "stable":
         unsettled(cfg.switch_settle_s)
     elif v.get("why") == "nav":
-        unsettled(cfg.nav_settle_s)
-    elif v.get("why") in ("stable", "settled") or (body.get("do") == "look" and body.get("wait") == 0):
+        tot = (v.get("t") or {}).get("total", 0)
+        if tot < 350:
+            unsettled(max(0.05, min(cfg.nav_settle_s, (360 - tot) / 1000.0)) if tot > 0 else cfg.nav_settle_s)
+        else:
+            last["calm_at"] = 0.0
+    elif v.get("why") in ("stable", "settled"):
+        last["calm_at"] = 0.0
+    elif body.get("do") == "look" and body.get("wait") == 0 and (body.get("first") or time.monotonic() >= (last.get("calm_at") or 0.0)):
         last["calm_at"] = 0.0
     return v
 
@@ -289,6 +300,7 @@ def unsettled(secs):
             except Exception as e:
                 log.info("confirm look failed: %r", e)
                 return
+            last["calm_at"] = 0.0
             last["unread"] = False
 
     confirm["task"] = asyncio.create_task(run())
@@ -302,6 +314,7 @@ async def calm():
     if gap > 0:
         await nap(gap)
     await cua({"do": "look", "wait": 0})
+    last["calm_at"] = 0.0
 
 
 def watch(until="change", wait=None, **extra):
@@ -462,6 +475,14 @@ async def to_top():
 
 
 async def tap_back():
+    back = next((t for t in last["targets"].values() if t.get("ident") == "BackButton"), None)
+    if back:
+        last["calm_at"] = 0.0
+        if fast():
+            await tap_fast(back["x"], back["y"])
+        else:
+            await phone.smart_tap(back["x"], back["y"])
+        return True
     await calm()
     back = next((t for t in last["targets"].values() if t.get("ident") == "BackButton"), None)
     if back:
@@ -539,7 +560,7 @@ async def reveal(label, tries=12, ident=None, bars=False, top_first=False):
             await snapshot()
         H = (last.get("size") or phone.size)[1]
         hit = _match(last["targets"], label, ident)
-        if hit and (bars or hit.get("type") == "Tab" or 100 < hit["y"] < 760):
+        if hit and (bars or hit.get("bar") or hit.get("type") == "Tab" or 110 < hit["y"] < H - 120):
             return hit["x"], hit["y"]
         _, full = full_targets()
         tgt = hit or _match(full, label, ident)
@@ -919,7 +940,7 @@ async def act(op, args):
         return sc
     w = phone.wda
     before = last.get("text")
-    if need and op in ("tap", "type", "back", "read", "double_tap", "long_press", "find"):
+    if need and op in ("tap", "type", "read", "double_tap", "long_press", "find"):
         await calm()
     if op == "snapshot":
         return await snapshot(args.get("full", False))
@@ -928,7 +949,15 @@ async def act(op, args):
     if op == "tap":
         revealed = False
         try:
-            pt = resolve(args)
+            if args.get("label") and not args.get("id") and "x" not in args and need:
+                hit = _match(last["targets"], args["label"])
+                H = (last.get("size") or phone.size)[1]
+                if hit is None or (not hit.get("bar") and hit.get("type") != "Tab" and hit.get("ident") != "BackButton"
+                                   and not (110 < hit["y"] < H - 120)):
+                    raise KeyError(args["label"])
+                pt = (hit["x"], hit["y"])
+            else:
+                pt = resolve(args)
         except KeyError:
             if args.get("label") and need:
                 pt = await reveal(args["label"])
@@ -987,9 +1016,9 @@ async def act(op, args):
             if d in ("up", "down"):
                 v = (v[0], *above_keyboard(v[1]), v[2], *above_keyboard(v[3]))
             if d == "back":
-                await drag_fast(*v, args.get("secs", 0.25), hold=0.0, until="change")
+                await drag_fast(*v, args.get("secs", 0.20), hold=0.0, until="change")
             else:
-                await drag_fast(*v, args.get("secs"), hold=0.0, lead_extra=0.35)
+                await drag_fast(*v, args.get("secs"), hold=cfg.drag_hold_s, lead_extra=0.04)
             return reply(args)
         if args.get("via") == "wda":
             await w.swipe_w3c(*v, args.get("secs", 0.25))
@@ -1182,7 +1211,12 @@ async def run_shortcut(name, args):
 
 
 async def status_payload():
-    alive = False if (not consent_active() and phone.wda.base is None and phone.runner_task is None) else await phone.runner_alive()
+    if not consent_active() and phone.wda.base is None and phone.runner_task is None:
+        alive = False
+    elif phone.wda.base is not None and time.time() - phone.wda.ok_at < 5.0:
+        alive = True
+    else:
+        alive = await phone.runner_alive()
     s = gate.session if gate.active() else None
     return {"consent_log": gate.log[-5:], "transport": phone.transport, "runner": alive, "wda": phone.wda.base, "consent_active": consent_active(),
             "consent_until": time.strftime("%H:%M:%S", time.localtime(s["until"])) if s else None, "mode": gate.mode,
@@ -1197,7 +1231,10 @@ async def api_act(request: Request):
     op = body.get("op")
     args = body.get("args") or {}
     if op not in ("status", "automation_ui") and not consent_active():
-        return JSONResponse({"error": "no consent", "hint": "call request_session and ask the owner to tap Allow on the phone"}, 403)
+        if gate.mode == "always":
+            await gate.request(body.get("agent") or "agent", body.get("reason") or f"auto:{op}", cfg.consent_minutes_default)
+        else:
+            return JSONResponse({"error": "no consent", "hint": "call request_session and ask the owner to tap Allow on the phone"}, 403)
     t0 = time.time()
     pr = prof.start()
     try:

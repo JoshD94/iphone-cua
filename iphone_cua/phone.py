@@ -192,9 +192,9 @@ class Phone:
         end = time.time() + secs
         want = lambda c: "values entered" in c or "Enter Passcode" in c
         while time.time() < end:
-            await asyncio.sleep(0.15)
             if any(want(c) for c in await self.captions(5, timeout=1.0, stop_if=want)):
                 return True
+            await asyncio.sleep(0.08)
         return False
 
     async def entered_count(self):
@@ -204,7 +204,7 @@ class Phone:
                 if "values entered" in c:
                     head = c[: c.index(" of ")]
                     return int(head.split(", ")[-1])
-            await asyncio.sleep(0.15)
+            await asyncio.sleep(0.08)
         return None
 
     async def is_locked(self):
@@ -299,9 +299,9 @@ class Phone:
         await self._hid_call(lambda h: press(h, lambda s: s.send_button(page, code, HID_BUTTON_STATE_DOWN),
                                              lambda s: s.send_button(page, code, HID_BUTTON_STATE_UP), hold))
 
-    async def tap(self, x, y):
+    async def tap(self, x, y, hold=0.04):
         await self._hid_call(lambda h: press(h, lambda s: s.send_digitizer(x, y, DIGITIZER_EVENT_START),
-                                             lambda s: s.send_digitizer(x, y, DIGITIZER_EVENT_END), 0.05))
+                                             lambda s: s.send_digitizer(x, y, DIGITIZER_EVENT_END), hold))
 
     async def backlight(self):
         try:
@@ -486,7 +486,7 @@ class Phone:
                     return f"key {i} not confirmed in the phone log ({n}){extra}; stopped before submitting"
             self.guard.bump()
             await self.tap(*self._key_xy(code[-1], rows))
-            await keys.wait_keys(start + len(code), 1.5)
+            await keys.wait_keys(start + len(code), 0.5)
         log.info("automation prompt answered: %d keys confirmed, submitted", len(code) - 1)
         return None
 
@@ -550,15 +550,15 @@ class Phone:
                 if ready:
                     break
                 await self.button("home")
-                await asyncio.sleep(0.55)
-                await self.drag(0.5, 0.99, 0.5, 0.4, 0.25)
+                await asyncio.sleep(0.35)
+                await self.drag(0.5, 0.99, 0.5, 0.4, 0.20)
                 ready = await self._pad_up(3.5) and await self.entered_count() == 0
             if not ready:
                 raise HumanNeeded("passcode keypad did not appear; stopped before typing any digit")
             rows = self.cfg.lock_rows
             for i, d in enumerate(code[:-1]):
                 await self.tap(*self._key_xy(d, rows))
-                await asyncio.sleep(0.22)
+                await asyncio.sleep(0.10)
                 n = await self.entered_count()
                 if n != i + 1:
                     raise HumanNeeded(f"digit {i} did not register as expected ({n}); stopped before submitting")
@@ -574,8 +574,8 @@ class Phone:
     async def _submit(self, code, last_key, t0):
         self.guard.bump()
         await last_key()
-        for _ in range(25):
-            await asyncio.sleep(0.15)
+        for _ in range(40):
+            await asyncio.sleep(0.08)
             if not await self.is_locked():
                 self.guard.clear()
                 self.timings["unlock_s"] = round(time.time() - t0, 2)
@@ -702,7 +702,8 @@ class Phone:
             if await self.runner_alive():
                 return await self._runner_up(t0, answered)
             prompt = False
-            if time.time() - last_prompt >= prompt_gap:
+            gap_now = 0.35 if (not answered and time.time() - self.runner_launched < 6.0) else prompt_gap
+            if time.time() - last_prompt >= gap_now:
                 last_prompt = time.time()
                 prompt = await self.prompt_visible()
             if not prompt and not answered and time.time() - last_ax > 4:
@@ -740,7 +741,7 @@ class Phone:
                         await asyncio.wait_for(self.kill_runner_procs(), 5)
                     self._spawn_runner(rsd, cfg)
                     continue
-            await asyncio.sleep(0.25)
+            await asyncio.sleep(0.10 if answered else 0.20)
         raise TimeoutError("runner did not come up within 120 s")
 
     async def _wait_wda(self, secs):

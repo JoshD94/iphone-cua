@@ -82,14 +82,14 @@ class KeyLog:
         except TimeoutError:
             return False
 
-    async def wait_ready(self, secs=0.75):
+    async def wait_ready(self, secs=0.45):
         try:
             await asyncio.wait_for(self.appeared.wait(), secs)
-            await asyncio.sleep(0.15)
+            await asyncio.sleep(0.08)
         except TimeoutError:
             pass
 
-    async def wait_keys(self, target, secs, settle=0.3):
+    async def wait_keys(self, target, secs, settle=0.06):
         end = time.time() + secs
         while self.keys < target and time.time() < end:
             self.changed.clear()

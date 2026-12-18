@@ -15,7 +15,7 @@ def start():
 def add(key, secs):
     d = PROF.get()
     if d is not None:
-        d[key] = d.get(key, 0) + round(secs * 1000)
+        d[key] = round(d.get(key, 0.0) + secs * 1000.0, 2)
         d[f"{key}#"] = d.get(f"{key}#", 0) + 1
 
 
@@ -27,11 +27,11 @@ def note(key, val):
 
 @contextlib.asynccontextmanager
 async def span(key):
-    t0 = time.time()
+    t0 = time.perf_counter()
     try:
         yield
     finally:
-        add(key, time.time() - t0)
+        add(key, time.perf_counter() - t0)
 
 
 async def nap(secs):

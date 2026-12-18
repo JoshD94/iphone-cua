@@ -248,6 +248,51 @@ async def main():
     d.phone.runner_alive, d.cfg.require_consent = orig_alive, orig_req_c
     check("status_payload skips live WDA probe when idle with no consent or runner", st_idle["runner"] is False and ping_calls[0] == 0)
 
+    ping_calls[0] = 0
+    d.phone.runner_alive = count_ping
+    d.phone.wda.base = "http://192.0.2.10:8100"
+    d.phone.wda.ok_at = time.time()
+    st_warm = await d.status_payload()
+    d.phone.runner_alive = orig_alive
+    d.phone.wda.base = None
+    d.phone.wda.ok_at = 0.0
+    check("status_payload uses cached runner state when wda.ok_at is fresh", st_warm["runner"] is True and ping_calls[0] == 0)
+
+    d.last["calm_at"] = 0.0
+    f.screens = [{**look(GENERAL, why="nav"), "t": {"ax": 300, "total": 400}}]
+    await d.cua({"do": "look", "wait": 0})
+    check("already-settled nav reply (>=340ms, not moving) does not trigger redundant calm wait", d.last["calm_at"] == 0.0)
+
+    f.screens = [look(GENERAL, why="nav")]
+    await d.cua({"do": "look", "wait": 0})
+    f.log.clear()
+    f.screens = [look(ROOT_ROWS, why="nav")]
+    await d.act("back", {})
+    cua_calls = [x for x in f.log if x[0] == "cua"]
+    check("back with visible BackButton taps immediately without redundant calm look", len(cua_calls) == 1)
+    d.last["calm_at"] = 0.0
+    if d.confirm["task"]:
+        d.confirm["task"].cancel()
+
+    hidden_row = [
+        ["NavigationBar", 0, 50, 402, 44, 0, "Settings", "", "", -1],
+        ["Button", 16, 20, 370, 44, 0, "General", "", "", -1],
+    ]
+    safe_row = [
+        ["NavigationBar", 0, 50, 402, 44, 0, "Settings", "", "", -1],
+        ["Button", 16, 260, 370, 44, 0, "General", "", "", -1],
+    ]
+    f.screens = [look(hidden_row, why="stable"), look(safe_row, why="settled"), look(GENERAL, why="nav")]
+    await d.cua({"do": "look", "wait": 0})
+    f.log.clear()
+    await d.act("tap", {"label": "General"})
+    taps = [x for x in f.log if x[0] == "tap"]
+    drags = [x for x in f.log if x[0] == "drag"]
+    check("tap on cell under Dynamic Island / NavBar scrolls into safe band before tapping", len(drags) >= 1 and bool(taps) and taps[-1][2] > 104)
+    d.last["calm_at"] = 0.0
+    if d.confirm["task"]:
+        d.confirm["task"].cancel()
+
     wcfg = Config()
     wcfg.transport = "rp"
     wcfg.wda_bind_ip = "192.0.2.10"
