@@ -258,9 +258,15 @@ async def cua(body, max_items=120):
                                           "why": v.get("why"), "tl": v.get("tl"), "runner_t": v.get("t")})
     if body.get("do") in ("open", "home") and v.get("why") != "stable":
         unsettled(cfg.switch_settle_s)
-    elif v.get("why") == "nav" and (v.get("t") or {}).get("total", 0) < 280:
-        unsettled(cfg.nav_settle_s)
-    elif v.get("why") in ("stable", "settled", "nav") or (body.get("do") == "look" and body.get("wait") == 0):
+    elif v.get("why") == "nav":
+        tot = (v.get("t") or {}).get("total", 0)
+        if tot < 350:
+            unsettled(max(cfg.nav_settle_s, (360 - tot) / 1000.0))
+        else:
+            last["calm_at"] = 0.0
+    elif v.get("why") in ("stable", "settled"):
+        last["calm_at"] = 0.0
+    elif body.get("do") == "look" and body.get("wait") == 0 and time.monotonic() >= (last.get("calm_at") or 0.0):
         last["calm_at"] = 0.0
     return v
 
