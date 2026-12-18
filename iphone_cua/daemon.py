@@ -552,7 +552,7 @@ async def reveal(label, tries=12, ident=None, bars=False, top_first=False):
             await snapshot()
         H = (last.get("size") or phone.size)[1]
         hit = _match(last["targets"], label, ident)
-        if hit and (bars or hit.get("bar") or hit.get("type") == "Tab" or 104 < hit["y"] < H - 70):
+        if hit and (bars or hit.get("bar") or hit.get("type") == "Tab" or 110 < hit["y"] < H - 120):
             return hit["x"], hit["y"]
         _, full = full_targets()
         tgt = hit or _match(full, label, ident)
@@ -945,7 +945,7 @@ async def act(op, args):
                 hit = _match(last["targets"], args["label"])
                 H = (last.get("size") or phone.size)[1]
                 if hit is None or (not hit.get("bar") and hit.get("type") != "Tab" and hit.get("ident") != "BackButton"
-                                   and not (104 < hit["y"] < H - 70)):
+                                   and not (110 < hit["y"] < H - 120)):
                     raise KeyError(args["label"])
                 pt = (hit["x"], hit["y"])
             else:

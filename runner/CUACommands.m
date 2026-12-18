@@ -27,9 +27,20 @@ static double CUANow(void)
   return NSProcessInfo.processInfo.systemUptime;
 }
 
+static double CUAMsVal(double t0)
+{
+  return round((CUANow() - t0) * 100000.0) / 100.0;
+}
+
 static NSNumber *CUAMs(double t0)
 {
-  return @((NSInteger)llround((CUANow() - t0) * 1000));
+  return @(CUAMsVal(t0));
+}
+
+static void CUAAddMs(NSMutableDictionary *t, NSString *key, double t0)
+{
+  double prev = [t[key] doubleValue];
+  t[key] = @(round((prev + (CUANow() - t0) * 1000.0) * 100.0) / 100.0);
 }
 
 static BOOL CUASpin(double timeout, BOOL (^done)(void))
@@ -57,16 +68,33 @@ static NSArray *CUAAttributes(void)
   return attrs;
 }
 
-static NSSet<NSString *> *CUAKept(void)
+static inline NSString *CUAKeptTypeName(XCUIElementType et)
 {
-  static NSSet *kept;
-  static dispatch_once_t once;
-  dispatch_once(&once, ^{
-    kept = [NSSet setWithArray:@[@"Button", @"Cell", @"Switch", @"TextField", @"SecureTextField", @"SearchField", @"Link", @"Tab",
-                                 @"Slider", @"SegmentedControl", @"MenuItem", @"PickerWheel", @"Stepper", @"TextView", @"Icon",
-                                 @"Toggle", @"PageIndicator", @"Key", @"StaticText", @"NavigationBar", @"Alert", @"Sheet"]];
-  });
-  return kept;
+  switch (et) {
+    case XCUIElementTypeButton: return @"Button";
+    case XCUIElementTypeCell: return @"Cell";
+    case XCUIElementTypeSwitch: return @"Switch";
+    case XCUIElementTypeTextField: return @"TextField";
+    case XCUIElementTypeSecureTextField: return @"SecureTextField";
+    case XCUIElementTypeSearchField: return @"SearchField";
+    case XCUIElementTypeLink: return @"Link";
+    case XCUIElementTypeTab: return @"Tab";
+    case XCUIElementTypeSlider: return @"Slider";
+    case XCUIElementTypeSegmentedControl: return @"SegmentedControl";
+    case XCUIElementTypeMenuItem: return @"MenuItem";
+    case XCUIElementTypePickerWheel: return @"PickerWheel";
+    case XCUIElementTypeStepper: return @"Stepper";
+    case XCUIElementTypeTextView: return @"TextView";
+    case XCUIElementTypeIcon: return @"Icon";
+    case XCUIElementTypeToggle: return @"Toggle";
+    case XCUIElementTypePageIndicator: return @"PageIndicator";
+    case XCUIElementTypeKey: return @"Key";
+    case XCUIElementTypeStaticText: return @"StaticText";
+    case XCUIElementTypeNavigationBar: return @"NavigationBar";
+    case XCUIElementTypeAlert: return @"Alert";
+    case XCUIElementTypeSheet: return @"Sheet";
+    default: return nil;
+  }
 }
 
 static NSString *CUAText(id v, NSUInteger cap)
@@ -102,14 +130,36 @@ static NSString *CUAText(id v, NSUInteger cap)
   return apps.firstObject ?: FBXCAXClientProxy.sharedClient.systemApplication;
 }
 
++ (NSString *)bundleForPid:(pid_t)pid
+{
+  static NSMutableDictionary<NSNumber *, NSString *> *cache;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{
+    cache = [NSMutableDictionary dictionary];
+  });
+  NSNumber *key = @(pid);
+  NSString *hit = cache[key];
+  if (nil != hit) {
+    return hit;
+  }
+  XCUIApplication *app = [FBXCAXClientProxy.sharedClient monitoredApplicationWithProcessIdentifier:pid];
+  NSString *bid = app.bundleID ?: @"";
+  if (bid.length > 0) {
+    if (cache.count > 64) {
+      [cache removeAllObjects];
+    }
+    cache[key] = bid;
+  }
+  return bid;
+}
+
 + (NSString *)frontBundle
 {
   id<FBXCAccessibilityElement> el = [self frontElement];
   if (nil == el) {
     return @"";
   }
-  XCUIApplication *app = [FBXCAXClientProxy.sharedClient monitoredApplicationWithProcessIdentifier:el.processIdentifier];
-  return app.bundleID ?: @"";
+  return [self bundleForPid:el.processIdentifier];
 }
 
 static uint64_t CUAFnvMix(uint64_t h, uint64_t v)
@@ -136,15 +186,16 @@ static uint64_t CUAHashRows(NSString *bundle, NSArray *rows)
 + (void)walk:(id<FBXCElementSnapshot>)s parent:(NSInteger)parent depth:(NSInteger)depth width:(CGFloat)W
           rows:(NSMutableArray *)rows state:(NSMutableDictionary *)state
 {
-  NSString *type = [FBElementTypeTransformer shortStringWithElementType:s.elementType];
-  if ([type isEqualToString:@"Keyboard"]) {
+  XCUIElementType et = s.elementType;
+  if (et == XCUIElementTypeKeyboard) {
     state[@"kb"] = @YES;
     state[@"kbtop"] = @((NSInteger)lround(s.frame.origin.y));
     return;
   }
   CGRect f = s.frame;
   NSInteger here = parent;
-  if ([CUAKept() containsObject:type]) {
+  NSString *type = CUAKeptTypeName(et);
+  if (nil != type) {
     NSString *label = CUAText(s.label, 300);
     NSString *ident = CUAText(s.identifier, 120);
     NSString *value = CUAText(s.value, 300);
@@ -158,7 +209,7 @@ static uint64_t CUAHashRows(NSString *bundle, NSArray *rows)
     [rows addObject:@[type, @((NSInteger)lround(f.origin.x)), @((NSInteger)lround(f.origin.y)), @((NSInteger)lround(f.size.width)),
                       @((NSInteger)lround(f.size.height)), @(flags), label, value, [ident isEqualToString:label] ? @"" : ident, @(parent)]];
     here = (NSInteger)rows.count - 1;
-    if ([type isEqualToString:@"Icon"]) {
+    if (et == XCUIElementTypeIcon) {
       return;
     }
   } else if (depth >= 2 && f.size.width >= W * 0.8 && (f.origin.x <= -W * 0.15 || f.origin.x >= W * 0.85)) {
@@ -174,11 +225,12 @@ static uint64_t CUAHashRows(NSString *bundle, NSArray *rows)
 {
   double t0 = CUANow();
   id<FBXCAccessibilityElement> el = [self frontElement];
-  t[@"front"] = @([t[@"front"] integerValue] + [CUAMs(t0) integerValue]);
+  CUAAddMs(t, @"front", t0);
   double t1 = CUANow();
   NSError *error;
   id<FBXCElementSnapshot> snap = [FBXCAXClientProxy.sharedClient snapshotForElement:el attributes:CUAAttributes() inDepth:YES error:&error];
-  t[@"ax"] = @([t[@"ax"] integerValue] + [CUAMs(t1) integerValue]);
+  CUAAddMs(t, @"ax", t1);
+  double t2 = CUANow();
   NSMutableDictionary *out = [NSMutableDictionary dictionary];
   out[@"pid"] = @(el.processIdentifier);
   if (nil == snap) {
@@ -192,8 +244,7 @@ static uint64_t CUAHashRows(NSString *bundle, NSArray *rows)
   if (state[@"kbtop"] && [state[@"kbtop"] doubleValue] >= snap.frame.size.height - 1) {
     [state removeObjectsForKeys:@[@"kb", @"kbtop"]];
   }
-  XCUIApplication *app = [FBXCAXClientProxy.sharedClient monitoredApplicationWithProcessIdentifier:el.processIdentifier];
-  out[@"bundle"] = app.bundleID ?: @"";
+  out[@"bundle"] = [self bundleForPid:el.processIdentifier];
   out[@"rows"] = rows;
   out[@"kb"] = state[@"kb"] ?: @NO;
   if (state[@"kbtop"]) {
@@ -212,6 +263,7 @@ static uint64_t CUAHashRows(NSString *bundle, NSArray *rows)
   out[@"head"] = [NSString stringWithFormat:@"%@|%@", out[@"bundle"], title];
   out[@"size"] = @[@((NSInteger)lround(snap.frame.size.width)), @((NSInteger)lround(snap.frame.size.height))];
   out[@"sig"] = [NSString stringWithFormat:@"%llx", (unsigned long long)CUAHashRows(out[@"bundle"], rows)];
+  CUAAddMs(t, @"walk", t2);
   return out;
 }
 
@@ -461,8 +513,11 @@ static uint64_t CUAHashRows(NSString *bundle, NSArray *rows)
   }
   NSMutableDictionary *t = [NSMutableDictionary dictionary];
   NSMutableDictionary *res = [NSMutableDictionary dictionary];
-  FBConfiguration.sharedInstance.waitForIdleTimeout = 0;
-  FBConfiguration.sharedInstance.animationCoolOffTimeout = 0;
+  static dispatch_once_t cfgOnce;
+  dispatch_once(&cfgOnce, ^{
+    FBConfiguration.sharedInstance.waitForIdleTimeout = 0;
+    FBConfiguration.sharedInstance.animationCoolOffTimeout = 0;
+  });
   NSError *error;
   BOOL ok = YES;
   double ta = CUANow();
