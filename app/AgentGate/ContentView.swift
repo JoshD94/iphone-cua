@@ -187,6 +187,7 @@ func duration(_ minutes: Int) -> String {
 struct SessionCard: View {
     let session: GateSession
     let stop: () -> Void
+    @State private var stopReady = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -206,10 +207,20 @@ struct SessionCard: View {
             }
             Button("Stop", action: stop)
             .buttonStyle(GateButtonStyle(kind: .primary))
+            .disabled(!stopReady)
+            .opacity(stopReady ? 1 : 0.45)
             .accessibilityIdentifier("stop")
         }
         .card(Theme.live)
         .accessibilityIdentifier("session.active")
+        .task(id: session.rid) {
+            let wait = max(0, 1.5 - (Date().timeIntervalSince1970 - session.started))
+            stopReady = wait <= 0
+            if !stopReady {
+                try? await Task.sleep(for: .seconds(wait))
+                stopReady = true
+            }
+        }
     }
 }
 

@@ -192,7 +192,7 @@ async def answer_cases():
           "the owner enters it" in err and ph.runner_task is not None and not ph.runner_task.done() and ph.prompt_at > 0)
     check("key log closed after a stopped answer", FakeKeys.made[-1].closed)
     out, err = await human(ph.start_runner())
-    check("same session, prompt still up: no second answer", err and "used" in err and len(st["taps"]) == 3)
+    check("same session, prompt still up: no second answer", err and "used" in err and "key 2 not confirmed" in err and len(st["taps"]) == 3)
     await stop(ph)
 
     FakeKeys.made.clear()
@@ -408,6 +408,37 @@ async def keylog_cases():
     t.cancel()
     await asyncio.wait([t])
     check("key log stream closed when the caller is cancelled", t.cancelled() and FakeTrace.opened == [False])
+
+    send_keys = asyncio.Event()
+
+    class TuiOnlyTrace(FakeTrace):
+        async def syslog(self, pid=None):
+            E = type("E", (), {})
+            seq = (
+                (kmod.PROMPT_PROC, kmod.TUI_KEY + " -> <private>"),
+                (kmod.PROMPT_PROC, kmod.TUI_KEY + " -> <private>"),
+                (kmod.PROMPT_PROC, "PasscodeViewController[8] viewDidAppear"),
+            )
+            for f, m in seq:
+                e = E()
+                e.filename, e.message = "/System/Library/" + f, m
+                yield e
+            await send_keys.wait()
+            for m in (kmod.TUI_KEY + " -> <private>", "Did post notification. notification:  (1008) error:0", kmod.TUI_KEY + " -> <private>"):
+                e = E()
+                e.filename, e.message = "/System/Library/" + kmod.PROMPT_PROC, m
+                yield e
+            await asyncio.sleep(60)
+
+    kmod.OsTraceService = TuiOnlyTrace
+    async with kmod.KeyLog(object()) as k:
+        await k.wait_flowing(1)
+        await k.wait_ready(0.5)
+        k.reset_count()
+        send_keys.set()
+        n = await k.wait_keys(2, 1, settle=0.05)
+    check("key log resets setup TUI events at viewDidAppear and counts TUI+AX without double-counting",
+          k.appeared.is_set() and n == 2)
 
 
 async def main():

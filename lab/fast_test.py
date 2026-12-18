@@ -196,6 +196,19 @@ async def main():
     check("reveal: fixed bottom-bar button stops after 1 scroll instead of looping 12x", pt == (340.0, 822.0) and drags_used == 1)
     f.screens.clear()
 
+    login_a = [row("NavigationBar", 62, "Sign In"), row("StaticText", 120, "6:25"), row("TextField", 260, "Username"),
+               row("SecureTextField", 330, "Password"), row("Button", 420, "Sign in")]
+    login_b = [row("NavigationBar", 62, "Sign In"), row("StaticText", 120, "6:26"), row("TextField", 260, "Username"),
+               row("SecureTextField", 330, "Password"), row("Button", 420, "Sign in")]
+    f.screens = [look(login_a)]
+    await d.snapshot()
+    f.log.clear()
+    f.screens = [look(login_b, why="settled"), look(login_a, why="settled"), look(login_b, why="settled"), look(login_a, why="settled")] * 3
+    pt = await d.reveal("Face ID")
+    drags_used = sum(1 for k, *_ in f.log if k == "drag")
+    check("reveal: missing target on non-scrollable screen with ticking clock stops early", pt is None and drags_used <= 3)
+    f.screens.clear()
+
     msg_field = [row("NavigationBar", 62, "Chat"), [row("TextField", 780, "Message")[0], 16, 780, 300, 44, 2, "Message", "hello", "", -1], row("Button", 780, "Send", x=340, w=50, h=44)]
     msg_kb = [row("NavigationBar", 62, "Chat"), [row("TextField", 510, "Message")[0], 16, 510, 300, 44, 2, "Message", "hello", "", -1], row("Button", 510, "Send", x=340, w=50, h=44)]
     d.last["calm_at"] = 0.0
