@@ -136,6 +136,9 @@ async def keepalive_loop():
                 await phone.stop_runner()
         if not consent_active() or time.time() - keepalive["last_act"] > cfg.keepalive_idle_s:
             awake(False)
+        if (not consent_active() and not act_lock.locked() and phone.wda.base is None
+                and phone._hid_svc is None and phone._sc is None and keepalive["awake"] is None):
+            return
 
 
 def session_key():
