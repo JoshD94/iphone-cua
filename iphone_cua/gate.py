@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import logging
+import os
 import secrets
 import time
 
@@ -293,6 +294,13 @@ class Gate:
         await self.activate(req, time.time() + max(1, min(int(minutes), MAX_MINUTES)) * 60)
         return None
 
+    def _fire_apns(self, coro):
+        if os.environ.get("IPHONE_CUA_TEST") or not self.apns.ready:
+            return coro
+        task = asyncio.create_task(coro)
+        task.add_done_callback(lambda t: t.exception() if not t.cancelled() else None)
+        return None
+
     async def activate(self, req, until, notify=False, rule=None, title="Agent started"):
         self.session = {"rid": req["id"], "agent": req["agent"], "reason": req["reason"], "until": until,
                         "started": time.time(), "rule": rule}
@@ -300,25 +308,31 @@ class Gate:
         if self.on_start:
             await self.on_start()
         state = {"agent": req["agent"], "reason": req["reason"], "until": until - APPLE_EPOCH}
-        await self.apns.send(self.tokens.get("start_token"), {"aps": {
+        c1 = self._fire_apns(self.apns.send(self.tokens.get("start_token"), {"aps": {
             "timestamp": int(time.time()), "event": "start", "content-state": state,
             "attributes-type": "AgentActivityAttributes", "attributes": {"title": "Agent"},
-            "alert": {"title": "Agent active", "body": f"{req['agent']}: {req['reason']}"}}}, push_type="liveactivity")
+            "alert": {"title": "Agent active", "body": f"{req['agent']}: {req['reason']}"}}}, push_type="liveactivity"))
+        if c1 is not None:
+            await c1
         if notify:
-            await self.apns.send(self.tokens.get("device_token"), {
+            c2 = self._fire_apns(self.apns.send(self.tokens.get("device_token"), {
                 "aps": {"alert": {"title": title, "body": f"{req['agent']} is using your iPhone until {clock(until)}: {req['reason']}"},
                         "category": "AGENT_ACTIVE", "sound": "default", "interruption-level": "time-sensitive"},
-                "rid": req["id"]})
+                "rid": req["id"]}))
+            if c2 is not None:
+                await c2
 
     async def stop(self, why="stopped", via="app"):
         s = self.session
         self.session = None
         if s:
             self.event(why, self.requests.get(s["rid"]) or {"id": s["rid"], "agent": s["agent"], "reason": s["reason"]}, via=via)
-            await self.apns.send(self.tokens.get("activity_token"), {"aps": {
+            c1 = self._fire_apns(self.apns.send(self.tokens.get("activity_token"), {"aps": {
                 "timestamp": int(time.time()), "event": "end", "dismissal-date": int(time.time()),
                 "content-state": {"agent": s["agent"], "reason": s["reason"], "until": time.time() - APPLE_EPOCH}}},
-                push_type="liveactivity")
+                push_type="liveactivity"))
+            if c1 is not None:
+                await c1
         if self.on_end:
             await self.on_end()
 

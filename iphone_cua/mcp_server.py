@@ -17,7 +17,10 @@ mcp = MCPServer("iphone", instructions=(
     "Plan and ask the owner any confirmation question BEFORE iphone_request_session (or end the session first)—never hold the phone open while waiting on user input. "
     "If a call says 'no consent', call iphone_request_session then iphone_wait_for_consent. End with iphone_end_session immediately when done. "
     "Never send, post, pay, delete or change account or security settings without the owner's explicit OK."))
-client = httpx.Client(timeout=httpx.Timeout(200.0, connect=5.0))
+client = httpx.Client(
+    timeout=httpx.Timeout(200.0, connect=5.0),
+    limits=httpx.Limits(max_connections=8, max_keepalive_connections=4, keepalive_expiry=120.0),
+)
 
 
 def _get(path, params=None, timeout=10.0):

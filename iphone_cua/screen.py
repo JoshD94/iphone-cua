@@ -4,6 +4,7 @@ from .compact import ABBR, CONTAINERS_SHOWN, INTERACTIVE
 
 TYPED = ("TextField", "SearchField", "SecureTextField", "TextView", "Switch")
 DOTTED = re.compile(r"[\w-]+(\.[\w-]+)+")
+LOWER_DOTTED = re.compile(r"[a-z][a-z0-9]*(\.[a-z0-9]+)+")
 
 
 def _cut(s, n):
@@ -59,7 +60,7 @@ def from_rows(rows, size, bundle=None, kb=False, ids=None, max_items=120, onscre
             keep = True
         elif t in CONTAINERS_SHOWN and t != "NavigationBar":
             keep = True
-        if keep and label_full and (label_full in a or (re.fullmatch(r"[a-z][a-z0-9]*(\.[a-z0-9]+)+", label_full) and t != "StaticText")):
+        if keep and label_full and (label_full in a or (LOWER_DOTTED.fullmatch(label_full) and t != "StaticText")):
             keep = False
         if not keep:
             continue
