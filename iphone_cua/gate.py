@@ -308,16 +308,20 @@ class Gate:
         if self.on_start:
             await self.on_start()
         state = {"agent": req["agent"], "reason": req["reason"], "until": until - APPLE_EPOCH}
-        c1 = self._fire_apns(self.apns.send(self.tokens.get("start_token"), {"aps": {
+        # Why: auto-started sessions must not wake the locked screen with a banner/sound, or backlight() trips activeOn before auto_unlock runs.
+        la_aps = {
             "timestamp": int(time.time()), "event": "start", "content-state": state,
             "attributes-type": "AgentActivityAttributes", "attributes": {"title": "Agent"},
-            "alert": {"title": "Agent active", "body": f"{req['agent']}: {req['reason']}"}}}, push_type="liveactivity"))
+        }
+        if not notify:
+            la_aps["alert"] = {"title": "Agent active", "body": f"{req['agent']}: {req['reason']}"}
+        c1 = self._fire_apns(self.apns.send(self.tokens.get("start_token"), {"aps": la_aps}, push_type="liveactivity"))
         if c1 is not None:
             await c1
         if notify:
             c2 = self._fire_apns(self.apns.send(self.tokens.get("device_token"), {
                 "aps": {"alert": {"title": title, "body": f"{req['agent']} is using your iPhone until {clock(until)}: {req['reason']}"},
-                        "category": "AGENT_ACTIVE", "sound": "default", "interruption-level": "time-sensitive"},
+                        "category": "AGENT_ACTIVE", "interruption-level": "passive"},
                 "rid": req["id"]}))
             if c2 is not None:
                 await c2
