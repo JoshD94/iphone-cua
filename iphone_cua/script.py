@@ -104,8 +104,9 @@ class Runner:
             return await self.act("find", {"label": v})
         if op == "read":
             args = v if isinstance(v, dict) else {}
-            self.dirty = True
-            return await self.act("read", args)
+            res = await self.act("read", args)
+            self.dirty = not bool(self.last.get("text"))
+            return res
         if op == "snapshot":
             if self.dirty or s.get("force") or not self.last.get("text"):
                 await self.snapshot()

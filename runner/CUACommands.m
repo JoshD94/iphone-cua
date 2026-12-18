@@ -517,6 +517,7 @@ static uint64_t CUAHashRows(NSString *bundle, NSArray *rows)
   dispatch_once(&cfgOnce, ^{
     FBConfiguration.sharedInstance.waitForIdleTimeout = 0;
     FBConfiguration.sharedInstance.animationCoolOffTimeout = 0;
+    FBConfiguration.sharedInstance.snapshotMaxDepth = 25;
   });
   NSError *error;
   BOOL ok = YES;

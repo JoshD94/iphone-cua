@@ -26,7 +26,7 @@ from .directory import Directory
 from .gate import Gate
 from .phone import HumanNeeded, Phone
 from .prof import nap, span
-from .wda import WdaError
+from .wda import MjpegStream, WdaError
 
 log = logging.getLogger("iphone_cua")
 cfg = Config.load()
@@ -36,6 +36,7 @@ gate = Gate(on_end=lambda: _spawn_end(), power=lambda: phone.charging(), on_star
 pmap = phonemap.PhoneMap()
 web = Web(phone.connect)
 app_versions = {}
+ax_ms_by_app = {}
 metrics = collections.deque(maxlen=200)
 last = {"targets": {}, "app": None, "src": None, "rows": None, "sig": "", "shown": None, "shown_app": None}
 ids = Ids()
@@ -257,6 +258,9 @@ async def cua(body, max_items=120):
     if v.get("error") and not v.get("rows"):
         raise RuntimeError(f"runner: {v['error']}")
     snap, name = apply_look(v, max_items)
+    ax_ms = (v.get("t") or {}).get("ax")
+    if isinstance(ax_ms, (int, float)) and last.get("app"):
+        ax_ms_by_app[last["app"]] = float(ax_ms)
     record("look", t0, len(last["text"]), {"rows": len(last["rows"]), "items": len(snap["items"]), "reads": v.get("reads"),
                                           "why": v.get("why"), "tl": v.get("tl"), "runner_t": v.get("t")})
     if body.get("do") in ("open", "home") and v.get("why") != "stable":
@@ -635,12 +639,12 @@ async def activate(bundle):
         prev_app = last.get("app")
         if cfg.transport != "sim" and phone.rsd is not None:
             try:
-                v = await alongside(watch("stable", cfg.open_cap_s, want=bundle, prev=""), phone.launch_app(bundle))
+                v = await alongside(watch("arrive", cfg.open_cap_s, want=bundle, prev=""), phone.launch_app(bundle))
             except Exception as e:
                 log.info("coredevice launch failed (%s); falling back to runner open", str(e)[:80])
-                v = await act_fast({"do": "open", "bundle": bundle, "want": bundle, "until": "stable", "prev": ""}, cfg.open_cap_s)
+                v = await act_fast({"do": "open", "bundle": bundle, "want": bundle, "until": "arrive", "prev": ""}, cfg.open_cap_s)
         else:
-            v = await act_fast({"do": "open", "bundle": bundle, "want": bundle, "until": "stable", "prev": ""}, cfg.open_cap_s)
+            v = await act_fast({"do": "open", "bundle": bundle, "want": bundle, "until": "arrive", "prev": ""}, cfg.open_cap_s)
         if prev_app != bundle:
             unsettled(cfg.switch_settle_s)
         return v
@@ -844,36 +848,122 @@ def _item_key(t):
     return (t.get("type"), t.get("label"), t.get("value"))
 
 
+def slow_ax(threshold=350.0):
+    return ax_ms_by_app.get(last.get("app") or "", 0.0) > threshold
+
+
+def _match_until(targets, until):
+    if not until:
+        return False
+    terms = [s.strip() for s in until.lower().split("|") if s.strip()]
+    if not terms:
+        return False
+    parts = [(t.get("full") or t.get("label") or "").lower() for t in targets.values()]
+    joined = " ".join(parts)
+    return any(term in joined for term in terms)
+
+
+async def vision_snapshot(frame=None):
+    img = frame
+    if img is None:
+        try:
+            img = await phone.wda.grab_mjpeg()
+        except Exception:
+            img = None
+    if img is None:
+        img = await phone.screenshot()
+    res = await quiet.ocr(img, fast=True)
+    targets = quiet.ocr_targets(res, phone.size)
+    app = last.get("app")
+    name = directory.name_for(app) or app or "?"
+    text = quiet.render_ocr(targets, f"app={name} (vision-fast)")
+    last.update(targets=targets, text=text, quiet=True, rows=None, unread=True, calm_at=0.0)
+    return text
+
+
+async def _op_read_vision(max_pages, until, seen, order, start_page=0):
+    W, H = phone.size
+    pages, ended, empty_streak, found = start_page, False, 0, False
+    url = phone.wda.mjpeg_url() if phone.wda else None
+
+    async def run_loop(stream):
+        nonlocal pages, ended, empty_streak, found
+        for page in range(start_page, max_pages):
+            if page:
+                seq = stream.seq if stream else None
+                await phone.drag_pt(W / 2, H * 0.80, W / 2, H * 0.22, 0.13, hold=0.04)
+                await nap(0.06)
+                img = (await stream.next_frame(after_seq=seq, timeout=0.8))[0] if stream else None
+            else:
+                img = (await stream.next_frame(timeout=0.8))[0] if stream else None
+            await vision_snapshot(img)
+            pages += 1
+            new = 0
+            for t in last["targets"].values():
+                k = _item_key(t)
+                if k not in seen:
+                    seen.add(k)
+                    order.append(t)
+                    new += 1
+            if _match_until(last["targets"], until):
+                found = True
+                break
+            if page:
+                empty_streak = empty_streak + 1 if new == 0 else 0
+                if empty_streak >= 3:
+                    ended = True
+                    break
+
+    if url:
+        async with MjpegStream(url) as stream:
+            await run_loop(stream)
+    else:
+        await run_loop(None)
+    return pages, ended, found
+
+
 async def op_read(args):
-    max_pages = min(int(args.get("max_pages", 20)), 40)
+    max_pages = min(int(args.get("max_pages", 20)), 50)
     until = (args.get("until") or "").lower()
     W, H = phone.size
     seen, order = set(), []
-    pages, ended = 0, False
-    for page in range(max_pages):
-        if page and fast():
-            await drag_fast(W / 2, H * 0.78, W / 2, H * 0.26)
-        elif page:
-            await phone.drag_pt(W / 2, H * 0.78, W / 2, H * 0.26, 0.25, hold=0.2)
-            await nap(cfg.settle_s)
-        if not (fast() and (page or (last.get("rows") is not None and not last.get("quiet")))):
-            await snapshot()
-        pages += 1
-        new = 0
-        for t in last["targets"].values():
-            if t.get("type") in ("Keyboard", "Key"):
-                continue
-            k = _item_key(t)
-            if k not in seen:
-                seen.add(k)
-                order.append(t)
-                new += 1
-        if until and any(until in (t.get("label") or "").lower() for t in last["targets"].values()):
-            break
-        if page and new == 0:
-            ended = True
-            break
-    lines = [f"read {len(order)} items over {pages} screens" + (" (end of list)" if ended else " (stopped: max_pages or until)")]
+    pages, ended, found, empty_streak = 0, False, False, 0
+    # Why: social feeds (e.g. X) stall XCAccessibility for 2-9s per read; auto-switch to MJPEG + Mac Vision --fast (~25ms).
+    use_vision = bool(args.get("vision")) or (args.get("vision") is not False and slow_ax(350.0))
+    if use_vision:
+        pages, ended, found = await _op_read_vision(max_pages, until, seen, order, 0)
+    else:
+        for page in range(max_pages):
+            if page and fast():
+                await drag_fast(W / 2, H * 0.78, W / 2, H * 0.26)
+            elif page:
+                await phone.drag_pt(W / 2, H * 0.78, W / 2, H * 0.26, 0.25, hold=0.2)
+                await nap(cfg.settle_s)
+            if not (fast() and (page or (last.get("rows") is not None and not last.get("quiet")))):
+                await snapshot()
+            pages += 1
+            new = 0
+            for t in last["targets"].values():
+                if t.get("type") in ("Keyboard", "Key"):
+                    continue
+                k = _item_key(t)
+                if k not in seen:
+                    seen.add(k)
+                    order.append(t)
+                    new += 1
+            if _match_until(last["targets"], until):
+                found = True
+                break
+            if page:
+                empty_streak = empty_streak + 1 if new == 0 else 0
+                if empty_streak >= 2:
+                    ended = True
+                    break
+            if args.get("vision") is not False and slow_ax(350.0) and pages < max_pages:
+                pages, ended, found = await _op_read_vision(max_pages, until, seen, order, pages)
+                break
+    why = " (matched until)" if found else (" (end of list)" if ended else " (stopped: max_pages)")
+    lines = [f"read {len(order)} items over {pages} screens{why}"]
     for t in order:
         s = f'{(t.get("type") or "").lower()} "{t.get("label")}"'
         if t.get("value") not in (None, t.get("label")):
@@ -1018,6 +1108,10 @@ async def act(op, args):
         if need and fast() and args.get("via") != "wda":
             if d in ("up", "down"):
                 v = (v[0], *above_keyboard(v[1]), v[2], *above_keyboard(v[3]))
+            if d != "back" and slow_ax(450.0) and args.get("vision") is not False:
+                await phone.drag_pt(*v, args.get("secs") or cfg.drag_dur_s, hold=cfg.drag_hold_s)
+                await nap(0.06)
+                return await vision_snapshot()
             if d == "back":
                 await drag_fast(*v, args.get("secs", 0.20), hold=0.0, until="change")
             else:

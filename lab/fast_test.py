@@ -425,6 +425,47 @@ async def main():
         if orig_env is not None:
             os.environ["IPHONE_CUA_TEST"] = orig_env
 
+    d.ax_ms_by_app["com.atebits.Tweetie2"] = 1200.0
+    d.last["app"] = "com.atebits.Tweetie2"
+    orig_ocr = d.quiet.ocr
+    orig_sc = d.phone.screenshot
+    orig_grab = d.phone.wda.grab_mjpeg
+    ocr_calls = []
+    pages_ocr = [
+        {"w": 402, "h": 874, "items": [{"t": "Elon Musk", "c": 0.99, "x": 0.1, "y": 0.3, "w": 0.5, "h": 0.04}]},
+        {"w": 402, "h": 874, "items": [{"t": "Sam Altman talks AGI", "c": 0.99, "x": 0.1, "y": 0.4, "w": 0.7, "h": 0.04}]},
+    ]
+
+    async def fake_ocr(img, fast=False):
+        ocr_calls.append(fast)
+        return pages_ocr[min(len(ocr_calls) - 1, len(pages_ocr) - 1)]
+
+    async def fake_sc():
+        return b"\xff\xd8\xff\xd9"
+
+    async def fake_grab():
+        return b"\xff\xd8\xff\xd9"
+
+    d.quiet.ocr = fake_ocr
+    d.phone.screenshot = fake_sc
+    d.phone.wda.grab_mjpeg = fake_grab
+    d.phone.wda.base = None
+    f.log.clear()
+    try:
+        out_read = await d.op_read({"until": "sam altman|altman", "max_pages": 5})
+        check("op_read auto-switches to Vision --fast on slow-AX apps and stops on match",
+              "(matched until)" in out_read and len(ocr_calls) == 2 and all(ocr_calls) and not any(x[0] == "cua" for x in f.log))
+        f.log.clear()
+        ocr_calls.clear()
+        sw_out = await d.act("swipe", {"dir": "up"})
+        check("swipe on slow-AX app uses Vision --fast without blocking on AX",
+              "(vision-fast)" in sw_out and ocr_calls == [True] and not any(x[0] == "cua" for x in f.log))
+    finally:
+        d.quiet.ocr = orig_ocr
+        d.phone.screenshot = orig_sc
+        d.phone.wda.grab_mjpeg = orig_grab
+        d.ax_ms_by_app.pop("com.atebits.Tweetie2", None)
+
     print(f"fast path tests: {sum(results)}/{len(results)} passed")
     if not all(results):
         raise SystemExit(1)
