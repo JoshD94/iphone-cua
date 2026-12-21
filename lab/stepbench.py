@@ -5,10 +5,14 @@ import statistics
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import httpx
 
-c = httpx.Client(timeout=200)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from iphone_cua.config import agent_headers
+
+c = httpx.Client(timeout=200, headers=agent_headers())
 THINK = float(os.environ.get("THINK", "0"))
 
 

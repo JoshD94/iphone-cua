@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "lab"))
 import stepbench
 from lag_probe import summarize
 
-from iphone_cua.config import STATE, Config
+from iphone_cua.config import STATE, Config, agent_headers
 
 LIVE = "http://127.0.0.1:8765"
 PROOF_PORT = 8775
@@ -24,7 +24,7 @@ PROOF = f"http://127.0.0.1:{PROOF_PORT}"
 APP = ROOT / "dd/Build/Products/Debug-iphoneos/WebDriverAgentRunner-Runner.app"
 MAIN = Path(os.path.expanduser(os.environ.get("MAIN_CHECKOUT", str(ROOT))))
 PY = str(ROOT / ".venv/bin/python")
-c = httpx.Client(timeout=30)
+c = httpx.Client(timeout=30, headers=agent_headers())
 
 
 def say(msg):

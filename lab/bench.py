@@ -4,12 +4,16 @@ import json
 import statistics
 import sys
 import time
+from pathlib import Path
 
 import httpx
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from iphone_cua.config import agent_headers
+
 A = "http://127.0.0.1:8765/act"
-c = httpx.Client(timeout=240)
+c = httpx.Client(timeout=240, headers=agent_headers())
 
 
 def act(op, **a):

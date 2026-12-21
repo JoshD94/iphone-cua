@@ -61,7 +61,7 @@ D.phone.stop_runner = no_stop
 
 
 async def follow_live():
-    async with httpx.AsyncClient(timeout=5) as c:
+    async with httpx.AsyncClient(timeout=5, headers=C.agent_headers()) as c:
         while True:
             try:
                 s = (await c.get(f"{LIVE}/status")).json()

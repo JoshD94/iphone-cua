@@ -1,8 +1,12 @@
 import json
 import sys
 import time
+from pathlib import Path
 
 import httpx
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from iphone_cua.config import agent_headers
 
 URL = "http://127.0.0.1:8765/act"
 DIR = "directory"
@@ -12,7 +16,7 @@ NOISY = ("ModemIMEI", "ICCID", "SerialNumber", "EID", "MACAddress", "BTMACAddres
 
 
 def act(op, **a):
-    r = httpx.post(URL, json={"op": op, "args": a}, timeout=240).json()
+    r = httpx.post(URL, json={"op": op, "args": a}, timeout=240, headers=agent_headers()).json()
     if "error" in r:
         raise RuntimeError(f"{op}: {r['error']}")
     return r["result"]

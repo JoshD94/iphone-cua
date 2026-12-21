@@ -14,6 +14,8 @@ echo "== typing check (offline)"
 $PY lab/type_check.py | tail -1
 echo "== consent gate (offline)"
 $PY -m lab.gate_test | tail -1
+echo "== agent token, Host check, trimmed status (offline)"
+$PY -m lab.token_test | tail -1
 echo "== script runner + phone map (offline)"
 $PY -m lab.script_test | tail -1
 echo "== UI Automation prompt: one confirmed answer, no relaunch loop (offline)"
