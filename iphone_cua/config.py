@@ -11,6 +11,7 @@ STATE.mkdir(exist_ok=True)
 SECRET_DIR = Path(os.path.expanduser(os.environ.get("IPHONE_CUA_HOME", "~/.config/iphone-cua")))
 CONFIG_FILE = Path(os.path.expanduser(os.environ.get("IPHONE_CUA_CONFIG", str(SECRET_DIR / "config.json"))))
 LOCAL_CONFIG = Path(os.environ.get("IPHONE_CUA_LOCAL_CONFIG", str(STATE / "config.json")))
+TOKEN_HEADER = "X-Agent-Token"
 
 
 @dataclass
@@ -37,6 +38,7 @@ class Config:
     asc_key_path: str = ""
     asc_issuer_id: str = ""
     daemon_port: int = 8765
+    allowed_hosts: list = field(default_factory=list)
     auto_unlock: bool = True
     lock_key5: tuple = (0.5, 0.50)
     prompt_key5: tuple = (0.5, 0.615)
@@ -115,6 +117,19 @@ def route_ip(target):
 def passcode():
     p = SECRET_DIR / "passcode"
     return p.read_text().strip() if p.exists() else None
+
+
+def agent_token():
+    p = SECRET_DIR / "agent_token"
+    try:
+        return p.read_text().strip()
+    except FileNotFoundError:
+        return None
+
+
+def agent_headers():
+    t = agent_token()
+    return {TOKEN_HEADER: t} if t else {}
 
 
 if __name__ == "__main__":

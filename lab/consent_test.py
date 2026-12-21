@@ -3,12 +3,12 @@ import time
 
 import httpx
 
-from iphone_cua.config import Config
+from iphone_cua.config import Config, agent_headers
 
 D = "http://127.0.0.1:8765"
 _cfg = Config.load()
 TS = f"http://{_cfg.consent_host}:{_cfg.daemon_port}"
-c = httpx.Client(timeout=120)
+c = httpx.Client(timeout=120, headers=agent_headers())
 
 
 def act(op, **a):
@@ -46,7 +46,7 @@ def phone_flow():
     code, body = act("tap", label="Allow for 10 min")
     time.sleep(1.5)
     st = c.get(f"{D}/status").json()
-    out.append(f"after Allow: consent_until={st['consent_until']} log={st['consent_log'][-1:]}")
+    out.append(f"after Allow: consent_until={st['consent_until']} log={st.get('consent_log', [])[-1:]}")
     code, body = act("snapshot")
     out.append("page: " + " | ".join(body["result"].splitlines()[:4]))
     httpx.post(f"{base}/session/{sid}/url", json={"url": r["consent_url"]}, timeout=60)
@@ -55,7 +55,7 @@ def phone_flow():
     act("tap", label="Stop agent now", observe=False)
     time.sleep(8)
     st = c.get(f"{D}/status").json()
-    out.append(f"after Stop: runner={st['runner']} consent_until={st['consent_until']} log={st['consent_log'][-1:]}")
+    out.append(f"after Stop: runner={st['runner']} consent_until={st['consent_until']} log={st.get('consent_log', [])[-1:]}")
     code, body = act("probe")
     out.append(f"probe after Stop: {body.get('result')}")
     return out

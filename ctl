@@ -3,6 +3,14 @@ cd "${0:A:h}"
 HOST="$(.venv/bin/python -m iphone_cua.config daemon_host)"
 [[ -z "$HOST" || "$HOST" == "0.0.0.0" ]] && HOST="127.0.0.1"
 URL="${IPHONE_CUA_URL:-http://$HOST:$(.venv/bin/python -m iphone_cua.config daemon_port)}"
+TOKEN="${IPHONE_CUA_HOME:-$HOME/.config/iphone-cua}/agent_token"
+curl() {
+  if [[ -r "$TOKEN" ]]; then
+    command curl -K <(print -r -- "header = \"X-Agent-Token: $(<"$TOKEN")\"") "$@"
+  else
+    command curl "$@"
+  fi
+}
 case "$1" in
   restart)
     "$0" stop

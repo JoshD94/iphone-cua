@@ -2,6 +2,8 @@ import asyncio
 import collections
 import contextlib
 import base64
+import hashlib
+import hmac
 import io
 import ipaddress
 import json
@@ -21,7 +23,7 @@ from .web import Web
 from .compact import compact, from_xml, render
 from .screen import Ids, from_rows, render_diff
 from .screen import render as render_rows
-from .config import Config
+from .config import TOKEN_HEADER, Config, agent_token
 from .directory import Directory
 from .gate import Gate
 from .phone import HumanNeeded, Phone
@@ -30,6 +32,7 @@ from .wda import MjpegStream, WdaError
 
 log = logging.getLogger("iphone_cua")
 cfg = Config.load()
+AGENT_TOKEN = agent_token()
 phone = Phone(cfg)
 directory = Directory()
 gate = Gate(on_end=lambda: _spawn_end(), power=lambda: phone.charging(), on_start=lambda: _spawn_start())
@@ -73,8 +76,27 @@ def is_phone(request: Request):
     return client_ip(request) in set(cfg.consent_phone_ips)
 
 
+def host_ok(request: Request):
+    host = request.headers.get("host", "").strip().lower()
+    name = host[1:].split("]", 1)[0] if host.startswith("[") else host.rsplit(":", 1)[0]
+    own = {"127.0.0.1", "localhost", "::1", cfg.consent_host, *cfg.allowed_hosts}
+    if cfg.daemon_host not in ("", "0.0.0.0", "::"):
+        own.add(cfg.daemon_host)
+    return bool(name) and name in {h.lower() for h in own if h}
+
+
+def token_ok(request: Request):
+    sent = request.headers.get(TOKEN_HEADER, "")
+    if not AGENT_TOKEN or not sent:
+        return False
+    return hmac.compare_digest(hashlib.sha256(sent.encode()).digest(), hashlib.sha256(AGENT_TOKEN.encode()).digest())
+
+
 def is_agent(request: Request):
     ip = client_ip(request)
+    if AGENT_TOKEN is not None and not (token_ok(request) and host_ok(request)):
+        log.info("agent call refused from %s: missing or wrong token or host", ip)
+        return False
     phone_ips = {*cfg.wda_hosts, *cfg.consent_phone_ips, cfg.lan_host, cfg.rp_host, cfg.wda_bind_ip, cfg.phone_ip} - {""}
     if ip in phone_ips:
         return False
@@ -1315,7 +1337,10 @@ async def status_payload():
     else:
         alive = await phone.runner_alive()
     s = gate.session if gate.active() else None
-    return {"consent_log": gate.log[-5:], "transport": phone.transport, "runner": alive, "wda": phone.wda.base, "consent_active": consent_active(),
+    out = {"token_required": AGENT_TOKEN is not None}
+    if AGENT_TOKEN:
+        out["consent_log"] = gate.log[-5:]
+    return out | {"transport": phone.transport, "runner": alive, "wda": phone.wda.base, "consent_active": consent_active(),
             "consent_until": time.strftime("%H:%M:%S", time.localtime(s["until"])) if s else None, "mode": gate.mode,
             "pending": len(gate.pending()), "apns": gate.apns.ready, "app_registered": bool(gate.tokens.get("device_token")),
             "guard": phone.guard.read(), "timings": phone.timings}

@@ -6,6 +6,8 @@ from typing import Any, Optional
 import httpx
 from mcp.server.mcpserver import Image, MCPServer
 
+from iphone_cua.config import agent_headers
+
 import logging
 logging.getLogger("httpx").setLevel(logging.WARNING)
 URL = os.environ.get("IPHONE_CUA_URL", "http://127.0.0.1:8765")
@@ -17,9 +19,16 @@ mcp = MCPServer("iphone", instructions=(
     "Plan and ask the owner any confirmation question BEFORE iphone_request_session (or end the session first)—never hold the phone open while waiting on user input. "
     "If a call says 'no consent', call iphone_request_session then iphone_wait_for_consent. End with iphone_end_session immediately when done. "
     "Never send, post, pay, delete or change account or security settings without the owner's explicit OK."))
+
+
+def _auth(request):
+    request.headers.update(agent_headers())
+
+
 client = httpx.Client(
     timeout=httpx.Timeout(200.0, connect=5.0),
     limits=httpx.Limits(max_connections=8, max_keepalive_connections=4, keepalive_expiry=120.0),
+    event_hooks={"request": [_auth]},
 )
 
 

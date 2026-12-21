@@ -61,6 +61,7 @@ Edit `~/.config/iphone-cua/config.json`:
 | `phone_ip` | the phone's IP the Mac can reach | Settings > Wi-Fi > (i) on your network, or the Tailscale app |
 | `transport` | `auto` (USB, then remote pairing, then Wi-Fi), or `usb`, `rp`, `lan` | Start with `auto` and the cable plugged in |
 | `agent_cidrs` | who may call the daemon | Default `["127.0.0.1/32"]` (agents on this Mac only). Add `"100.64.0.0/10"` to accept agents over Tailscale |
+| `allowed_hosts` | extra names agents use to reach the daemon | Only checked once you add an agent token (see [Agent token](#agent-token)); e.g. your Mac's Tailscale name |
 
 `.venv/bin/python -m iphone_cua.config` prints the resolved config. A `state/config.json` in the repo, if you make one, overrides the file above; it is good for local experiments.
 
@@ -97,7 +98,7 @@ Claude Code:
 claude mcp add iphone -- "$PWD/run-mcp"
 ```
 
-Other MCP clients: run `<repo>/run-mcp` as a stdio server. For an agent on another machine, set up a checkout there with `scripts/setup --mcp-only`, register `run-mcp` with `IPHONE_CUA_URL=http://<mac-ip>:8765`, and add that machine's network to `agent_cidrs`.
+Other MCP clients: run `<repo>/run-mcp` as a stdio server. For an agent on another machine, set up a checkout there with `scripts/setup --mcp-only`, register `run-mcp` with `IPHONE_CUA_URL=http://<mac-ip>:8765`, add that machine's network to `agent_cidrs`, and give it a copy of the agent token (see [Agent token](#agent-token)).
 
 ### 7. Optional: Agent Gate app
 
@@ -127,10 +128,38 @@ You can also drive it by hand: `./ctl open '{"app":"Settings > General > About"}
 ## Safety model
 
 - **Consent first.** Every action except status returns 403 until you allow a session on the phone: Allow 30 min / 1 h, Later, or Deny. Only the phone's own IP can approve. Stop it any time from Agent Gate, the Control Center toggle or the consent page.
-- **Who can call.** Only addresses in `agent_cidrs` may use the agent endpoints, and only with JSON bodies, so a web page open on the Mac cannot post to them. The phone's own addresses can never act as an agent.
+- **Who can call.** Only addresses in `agent_cidrs` may use the agent endpoints, and only with JSON bodies, so a web page open on the Mac cannot post to them. The phone's own addresses can never act as an agent. With an [agent token](#agent-token), callers also need the token and the daemon's own address or name in the `Host` header, so another device on the same network, or a web page that points a name at the Mac, gets 403.
 - **Passcode guard.** Optional auto-unlock reads the passcode from `~/.config/iphone-cua/passcode` (create it yourself, mode 600; leave it out to always unlock by hand). It types at most once per session, only when the screen is off (screen on means you may be using the phone), and checks every digit before the next. After 2 unconfirmed submits it stops for good until you unlock by hand once, so iOS never counts up failed attempts.
 - **No sending, paying or deleting.** Taps on labels that look like send, post, pay, delete or purchase are refused in batched scripts, and the agent instructions ask it to get your explicit yes first. The daemon changes no phone settings.
 - **No background spying.** The agent works on the foreground app of an unlocked phone. Phone logs aren't streamed, and the runner stops when the session ends.
+
+## Agent token
+
+Recommended as soon as agents reach the daemon over a network. While `~/.config/iphone-cua/agent_token` exists on the Mac, every agent call must send that token in an `X-Agent-Token` header (compared in constant time) and use a `Host` the daemon knows as its own: `127.0.0.1`, `localhost`, `daemon_host`, `consent_host`, or a name in `allowed_hosts`. Anything else gets 403 before the daemon does any work. `run-mcp`, `./ctl` and the `lab/` phone tools read the same file on every call and send it. The Agent Gate app and the consent page keep their own checks.
+
+The daemon reads the file when it starts. Without the file it works as before, except that `/status` no longer lists the recent consent log (the app still shows it). `/status` says `"token_required": true` or `false`, never the value. Keep the token out of the repo, command lines, logs and chat.
+
+Turn it on, callers first, then the daemon:
+
+1. On the Mac, create the token (nothing is printed):
+
+   ```sh
+   (umask 077; python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > ~/.config/iphone-cua/agent_token)
+   ```
+
+   Callers on the Mac send it from now on; the running daemon ignores it until it restarts.
+2. On every other machine that runs `run-mcp`, copy it over SSH without printing it:
+
+   ```sh
+   (umask 077; mkdir -p ~/.config/iphone-cua && ssh <mac> 'cat ~/.config/iphone-cua/agent_token' > ~/.config/iphone-cua/agent_token)
+   ```
+
+3. If an agent reaches the daemon by a name instead of an address, add that name to `allowed_hosts`.
+4. Restart the daemon while no session is active (`./ctl restart`, or your LaunchAgent). Now it is enforced.
+
+Check: `./ctl status` on the Mac and the MCP `iphone_status` tool on each caller show `"token_required": true`; a plain `curl -s -o /dev/null -w '%{http_code}' http://<mac-ip>:8765/status` gives `403`.
+
+Rollback: delete `~/.config/iphone-cua/agent_token` on the Mac and restart the daemon. Callers that still hold a copy keep sending it, which the daemon then ignores. To rotate, write a new token on the Mac, copy it to the callers, and restart the daemon.
 
 ## Troubleshooting
 
@@ -142,6 +171,7 @@ You can also drive it by hand: `./ctl open '{"app":"Settings > General > About"}
 | `runner not reachable` | The Mac can't reach `phone_ip:8100`. Check the IP, that both are on the same network (or Tailscale), and that the phone is unlocked. |
 | Taps ignored | The screen was dimmed or locked; the next action wakes it. Keep the phone awake on a stand while testing. |
 | Agent gets 403 "no consent" | Expected until you tap Allow. From another machine: add its network to `agent_cidrs`. |
+| Agent gets 403 "forbidden" after you added a token | That machine has no copy of `~/.config/iphone-cua/agent_token` or an old one, or it calls the daemon by a name missing from `allowed_hosts`. |
 | `scripts/build-runner` signing errors | Check `team_id`, sign in to Xcode with that Apple ID, and pick a `bundle_prefix` nobody else has registered. |
 | The automation indicator stays on screen | iOS keeps it up for a few minutes after the runner stops. Quiet mode (`via: "quiet"`) avoids it but reads the screen by OCR. |
 

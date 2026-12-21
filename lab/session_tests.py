@@ -1,11 +1,15 @@
 import json
 import sys
 import time
+from pathlib import Path
 
 import httpx
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from iphone_cua.config import agent_headers
+
 A = "http://127.0.0.1:8765"
-c = httpx.Client(timeout=200)
+c = httpx.Client(timeout=200, headers=agent_headers())
 OUT = open(sys.argv[1] if len(sys.argv) > 1 else "state/session-tests.jsonl", "a")
 only = set(sys.argv[2].split(",")) if len(sys.argv) > 2 else None
 

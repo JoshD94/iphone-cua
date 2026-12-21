@@ -96,7 +96,8 @@ async def offline():
 
 def device(n=5):
     A = "http://127.0.0.1:8765/act"
-    c = httpx.Client(timeout=120)
+    from iphone_cua.config import agent_headers
+    c = httpx.Client(timeout=120, headers=agent_headers())
 
     def act(op, **a):
         t0 = time.time()

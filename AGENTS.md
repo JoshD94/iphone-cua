@@ -20,6 +20,7 @@ Lets an AI agent drive a real iPhone over MCP, gated by the owner's consent on t
 ## Config and secrets
 - No personal values in tracked files: `lab/leak_check.py` fails on UDIDs, Tailscale/LAN addresses, home paths, hard-coded team ids, and any word in `~/.config/iphone-cua/private-words.txt`.
 - `agent_cidrs` decides who may call `/act` (default localhost; add `100.64.0.0/10` for agents over Tailscale). The phone's own IPs are never agents. Keep `require_consent` true outside development.
+- Agent token: `~/.config/iphone-cua/agent_token` (mode 600), read by the daemon at start. While it exists, agent routes need `X-Agent-Token` (constant-time compare) and an own Host (`127.0.0.1`, `localhost`, `daemon_host`, `consent_host`, `allowed_hosts`), else 403 before any work. `run-mcp`, `ctl` and the `lab/` phone tools send it from the same file on each call. No file: as before. `/status` shows `token_required`, never the value; `consent_log` only with a token. Never print, log, commit or put it in argv (`ctl` passes it with `curl -K`). README "Agent token" has rollout and rollback.
 - Passcode: `~/.config/iphone-cua/passcode` (mode 600). Never print, log, commit or send it. `gate_key` (HMAC key shared with the app) lives beside it.
 
 ## Landmines
