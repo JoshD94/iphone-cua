@@ -137,6 +137,11 @@ class Gate:
         self.power = power
         self.power_checked = 0.0
         self.changed = asyncio.Event()
+        self.wake = asyncio.Event()
+
+    def _notify(self):
+        self.changed.set()
+        self.wake.set()
 
     def save(self):
         keep = dict(sorted(self.requests.items(), key=lambda kv: kv[1]["at"])[-100:])
@@ -151,7 +156,7 @@ class Gate:
             e.update(rid=req["id"], agent=req["agent"], reason=req["reason"])
         self.log.append(e)
         self.save()
-        self.changed.set()
+        self._notify()
         return e
 
     def active(self):
@@ -261,6 +266,7 @@ class Gate:
         if req["status"] in ("pending", "proposed") and now > req["exp"] and decision not in ("deny", "cancel"):
             req["status"] = "expired"
             self.save()
+            self._notify()
             return "request expired; ask the agent to request again"
         if decision in ("deny", "cancel"):
             req["status"] = "denied" if req["status"] != "scheduled" else "cancelled"
@@ -304,7 +310,7 @@ class Gate:
     async def activate(self, req, until, notify=False, rule=None, title="Agent started"):
         self.session = {"rid": req["id"], "agent": req["agent"], "reason": req["reason"], "until": until,
                         "started": time.time(), "rule": rule}
-        self.changed.set()
+        self._notify()
         if self.on_start:
             await self.on_start()
         state = {"agent": req["agent"], "reason": req["reason"], "until": until - APPLE_EPOCH}
@@ -329,6 +335,7 @@ class Gate:
     async def stop(self, why="stopped", via="app"):
         s = self.session
         self.session = None
+        self._notify()
         if s:
             self.event(why, self.requests.get(s["rid"]) or {"id": s["rid"], "agent": s["agent"], "reason": s["reason"]}, via=via)
             c1 = self._fire_apns(self.apns.send(self.tokens.get("activity_token"), {"aps": {
@@ -340,12 +347,30 @@ class Gate:
         if self.on_end:
             await self.on_end()
 
+    def next_deadline(self):
+        deadlines = []
+        if self.session:
+            deadlines.append(self.session["until"])
+            rule = self.rules.get(self.session.get("rule") or "")
+            if rule and rule["charging"]:
+                deadlines.append(self.power_checked + 30.0)
+        active = self.active()
+        for r in self.requests.values():
+            st = r["status"]
+            if st in ("pending", "proposed"):
+                deadlines.append(r["exp"])
+            elif st == "scheduled":
+                if not active:
+                    deadlines.append(r["start"])
+                deadlines.append(r["end"])
+        return min(deadlines) if deadlines else None
+
     async def tick(self):
         now = time.time()
         if self.session and now >= self.session["until"]:
             await self.stop("session ended (time up)", via="timer")
         rule = self.rules.get(self.session.get("rule") or "") if self.session else None
-        if rule and rule["charging"] and now - self.power_checked > 30:
+        if rule and rule["charging"] and now - self.power_checked >= 30:
             self.power_checked = now
             if await self.charging() is False:
                 await self.stop("session ended (unplugged)", via="rule")
@@ -357,7 +382,7 @@ class Gate:
                     await self.activate(r, r["end"], notify=True, title=f"Starting now: {r['agent']}")
                     break
         for r in self.requests.values():
-            if r["status"] in ("pending", "proposed") and now > r["exp"]:
+            if r["status"] in ("pending", "proposed") and now >= r["exp"]:
                 r["status"] = "expired"
                 self.event("expired unanswered", r)
             elif r["status"] == "scheduled" and now >= r["end"]:

@@ -1583,13 +1583,66 @@ async def api_status(request: Request):
     return JSONResponse(await status_payload())
 
 
+class IdleServer(uvicorn.Server):
+    def __init__(self, config):
+        self._should_exit = False
+        self._exit_event = None
+        self._loop = None
+        super().__init__(config)
+
+    @property
+    def should_exit(self):
+        return self._should_exit
+
+    @should_exit.setter
+    def should_exit(self, value):
+        self._should_exit = value
+        if value:
+            self._wake()
+
+    def _wake(self):
+        ev, loop = self._exit_event, self._loop
+        if ev is not None and loop is not None and not loop.is_closed():
+            with contextlib.suppress(RuntimeError):
+                loop.call_soon_threadsafe(ev.set)
+
+    def handle_exit(self, sig, frame):
+        super().handle_exit(sig, frame)
+        self._wake()
+
+    async def main_loop(self):
+        self._loop = asyncio.get_running_loop()
+        self._exit_event = asyncio.Event()
+        if self._should_exit:
+            self._exit_event.set()
+        if await self.on_tick(0):
+            return
+        while not self._should_exit:
+            await self._exit_event.wait()
+            self._exit_event.clear()
+            if await self.on_tick(0):
+                return
+
+
 async def expiry_watch():
     while True:
+        gate.wake.clear()
         try:
             await gate.tick()
         except Exception:
             log.exception("gate tick failed")
-        await asyncio.sleep(2)
+            with contextlib.suppress(asyncio.TimeoutError):
+                await asyncio.wait_for(gate.wake.wait(), 2)
+            continue
+        deadline = gate.next_deadline()
+        if gate.wake.is_set():
+            continue
+        if deadline is None:
+            await gate.wake.wait()
+        else:
+            delay = max(0.005, deadline - time.time())
+            with contextlib.suppress(asyncio.TimeoutError):
+                await asyncio.wait_for(gate.wake.wait(), delay)
 
 
 @contextlib.asynccontextmanager
@@ -1597,6 +1650,8 @@ async def lifespan(app):
     task = asyncio.create_task(expiry_watch())
     yield
     task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await task
     await phone.disconnect()
 
 
@@ -1618,7 +1673,12 @@ def main():
     faulthandler.register(signal.SIGUSR1, all_threads=True)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("pymobiledevice3").setLevel(logging.WARNING)
-    uvicorn.run(app, host=cfg.daemon_host, port=cfg.daemon_port, log_level="warning")
+    config = uvicorn.Config(app, host=cfg.daemon_host, port=cfg.daemon_port, log_level="warning", date_header=False)
+    server = IdleServer(config)
+    try:
+        server.run()
+    except KeyboardInterrupt:
+        pass
 
 
 if __name__ == "__main__":
