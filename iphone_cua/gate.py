@@ -120,7 +120,7 @@ def describe_rule(rule):
 
 
 class Gate:
-    def __init__(self, on_end=None, power=None, on_start=None):
+    def __init__(self, on_end=None, power=None, on_start=None, is_idle=None):
         self.key = bytes.fromhex(KEY_FILE.read_text().strip()) if KEY_FILE.exists() else None
         self.path = STATE / "gate.json"
         d = json.loads(self.path.read_text()) if self.path.exists() else {}
@@ -135,6 +135,7 @@ class Gate:
         self.on_end = on_end
         self.on_start = on_start
         self.power = power
+        self.is_idle = is_idle
         self.power_checked = 0.0
         self.changed = asyncio.Event()
         self.wake = asyncio.Event()
@@ -212,6 +213,15 @@ class Gate:
                 return scope, rule, until
         return None
 
+    async def check_idle(self):
+        if not self.is_idle:
+            return True, "idle"
+        try:
+            return await self.is_idle()
+        except Exception as e:
+            log.exception("idle check failed")
+            return False, f"iPhone idle state unconfirmed ({type(e).__name__})"
+
     async def request(self, agent, reason, minutes, propose_at=None):
         minutes = max(1, min(int(minutes), MAX_MINUTES))
         rid = secrets.token_urlsafe(6)
@@ -227,12 +237,22 @@ class Gate:
             self.event("joined active session", req)
             return req, {"sent": False, "why": "session already active"}
         if self.mode == "always":
+            ok, why = await self.check_idle()
+            if not ok:
+                req["status"] = "busy"
+                self.event(f"blocked ({why})", req)
+                return req, {"sent": False, "why": why, "busy": True}
             req["status"] = "auto"
             self.event("auto-allowed (always mode)", req, minutes=minutes)
             await self.activate(req, now + minutes * 60, notify=True)
             return req, {"sent": True, "why": "always mode"}
         hit = None if proposed else await self.rule_match(agent, now)
         if hit:
+            ok, why = await self.check_idle()
+            if not ok:
+                req["status"] = "busy"
+                self.event(f"blocked ({why})", req)
+                return req, {"sent": False, "why": why, "busy": True}
             scope, rule, until = hit
             req.update(status="auto", rule=scope)
             self.event(f"auto-allowed by rule ({describe_rule(rule)})", req, minutes=minutes)

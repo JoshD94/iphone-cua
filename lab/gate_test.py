@@ -180,8 +180,34 @@ st = signed("POST", "/app/rule", {"scope": "*", "rule": None}).json()
 signed("POST", "/app/rule", {"scope": "rule-agent", "rule": None})
 check("rules removed", st["rules"] and all(r["scope"] != "*" for r in st["rules"]))
 signed("POST", "/app/mode", {"mode": "always"})
+idle_state = {"ok": False, "why": "iPhone screen is activeOn (owner in use)"}
+
+
+async def fake_idle():
+    return idle_state["ok"], idle_state["why"]
+
+
+daemon.gate.is_idle = fake_idle
+r_busy = agent.post("/session/request", json={"agent": "a-busy", "reason": "while in use"})
+check("always mode blocks request when owner is using phone",
+      r_busy.status_code == 409 and r_busy.json().get("state") == "owner_in_use" and not daemon.consent_active())
+st = signed("GET", "/app/state").json()
+check("blocked owner-in-use request is logged", any(e.get("rid") == r_busy.json().get("rid") and "blocked" in e.get("event", "") for e in st["log"]))
+idle_state["why"] = "iPhone is unlocked (owner in use)"
+r_act_busy = agent.post("/act", json={"op": "config", "args": {}})
+check("always mode /act blocks when owner is using phone",
+      r_act_busy.status_code == 409 and r_act_busy.json().get("state") == "owner_in_use" and not daemon.consent_active())
+signed("POST", "/app/mode", {"mode": "ask"})
+signed("POST", "/app/rule", {"scope": "busy-rule", "rule": {"days": "every day", "start": hm(cur - 10 if cur >= 10 else 0), "end": hm(min(cur + 30, 1439))}})
+r_rule_busy = agent.post("/session/request", json={"agent": "busy-rule", "reason": "rule while in use"})
+check("rule auto-allow blocks when owner is using phone",
+      r_rule_busy.status_code == 409 and r_rule_busy.json().get("state") == "owner_in_use" and not daemon.consent_active())
+signed("POST", "/app/rule", {"scope": "busy-rule", "rule": None})
+idle_state.update(ok=True, why="idle")
+signed("POST", "/app/mode", {"mode": "always"})
 r5 = agent.post("/session/request", json={"agent": "a5", "reason": "always"}).json()
-check("always mode starts at once", r5["state"] == "active")
+check("always mode starts at once when idle", r5["state"] == "active")
+daemon.gate.is_idle = None
 st = signed("GET", "/app/state").json()
 check("always mode still logs the request", any(e.get("rid") == r5["rid"] for e in st["log"]))
 signed("POST", "/app/stop", {})

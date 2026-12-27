@@ -35,7 +35,7 @@ cfg = Config.load()
 AGENT_TOKEN = agent_token()
 phone = Phone(cfg)
 directory = Directory()
-gate = Gate(on_end=lambda: _spawn_end(), power=lambda: phone.charging(), on_start=lambda: _spawn_start())
+gate = Gate(on_end=lambda: _spawn_end(), power=lambda: phone.charging(), on_start=lambda: _spawn_start(), is_idle=lambda: _phone_idle())
 pmap = phonemap.PhoneMap()
 web = Web(phone.connect)
 app_versions = {}
@@ -54,6 +54,31 @@ prewarm = {"task": None}
 
 async def _spawn_end():
     asyncio.create_task(_end_session())
+
+
+async def _phone_idle():
+    if os.environ.get("IPHONE_CUA_TEST") or cfg.transport == "sim":
+        return True, "idle"
+    async with act_lock:
+        if consent_active():
+            return True, "session active"
+        ok = False
+        try:
+            bl = await asyncio.wait_for(phone.backlight(), 15)
+            if bl != "off":
+                return False, f"iPhone screen is {bl or 'state unknown'} (owner in use)"
+            locked = await asyncio.wait_for(phone.is_locked(), 10)
+            if not locked:
+                return False, "iPhone is unlocked (owner in use)"
+            ok = True
+            return True, "idle"
+        except Exception as e:
+            log.info("idle check failed: %r", e)
+            return False, f"iPhone idle state unconfirmed ({type(e).__name__})"
+        finally:
+            if not ok and not consent_active():
+                with contextlib.suppress(Exception):
+                    await phone.close()
 
 
 async def _spawn_start():
@@ -1354,7 +1379,10 @@ async def api_act(request: Request):
     args = body.get("args") or {}
     if op not in ("status", "automation_ui") and not consent_active():
         if gate.mode == "always":
-            await gate.request(body.get("agent") or "agent", body.get("reason") or f"auto:{op}", cfg.consent_minutes_default)
+            req, push = await gate.request(body.get("agent") or "agent", body.get("reason") or f"auto:{op}", cfg.consent_minutes_default)
+            if req["status"] == "busy":
+                return JSONResponse({"ok": False, "state": "owner_in_use",
+                                     "error": f"needs the owner: {push.get('why')}; do not use Phone CUA while the owner is using the iPhone"}, 409)
         else:
             return JSONResponse({"error": "no consent", "hint": "call request_session and ask the owner to tap Allow on the phone"}, 403)
     t0 = time.time()
@@ -1392,6 +1420,9 @@ async def api_request_session(request: Request):
     minutes = int(body.get("minutes", cfg.consent_minutes_default))
     req, push = await gate.request(body.get("agent", "agent"), body.get("reason", ""), minutes, body.get("propose_at"))
     url = f"http://{cfg.consent_host}:{cfg.daemon_port}/consent"
+    if req["status"] == "busy":
+        return JSONResponse({"ok": False, "state": "owner_in_use", "rid": req["id"],
+                             "error": f"needs the owner: {push.get('why')}; do not use Phone CUA while the owner is using the iPhone. Stop and wait until the phone is locked with screen off or ask the owner."}, 409)
     if consent_active():
         return JSONResponse({"ok": True, "state": "active", "rid": req["id"], "until": gate.session["until"] if gate.session else None})
     if req["status"] == "proposed":
