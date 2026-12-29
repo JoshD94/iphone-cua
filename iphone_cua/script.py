@@ -44,6 +44,10 @@ class Runner:
         return self.last["targets"]
 
     async def wait(self, label, timeout, gone=False):
+        if not self.dirty and self.last.get("targets"):
+            hit = _label_hit(self.last["targets"], label)
+            if (hit is None) == gone:
+                return hit
         end = time.time() + timeout
         while True:
             await self.snapshot()

@@ -3,6 +3,8 @@ import contextlib
 import io
 import json
 import logging
+import os
+import tempfile
 import time
 from typing import Optional
 
@@ -43,20 +45,44 @@ class HumanNeeded(Exception):
     pass
 
 
+def _atomic_write_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(json.dumps(data))
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
 class Guard:
     path = STATE / "passcode_guard.json"
 
     def read(self):
-        return json.loads(self.path.read_text()) if self.path.exists() else {"unverified": 0}
+        if not self.path.exists():
+            return {"unverified": 0}
+        try:
+            d = json.loads(self.path.read_text())
+            if isinstance(d, dict) and isinstance(d.get("unverified"), int):
+                return d
+        except (OSError, ValueError, TypeError):
+            pass
+        return {"unverified": 99, "corrupt": True}
 
     def bump(self):
         g = self.read()
         g["unverified"] += 1
         g["at"] = time.time()
-        self.path.write_text(json.dumps(g))
+        _atomic_write_json(self.path, g)
 
     def clear(self):
-        self.path.write_text(json.dumps({"unverified": 0, "at": time.time()}))
+        _atomic_write_json(self.path, {"unverified": 0, "at": time.time()})
 
 
 async def release(send):
@@ -219,7 +245,9 @@ class Phone:
 
     async def _is_locked(self):
         try:
-            if self.transport == "rp":
+            if self.rsd is None and self.cfg.transport != "usb":
+                await self.connect()
+            if self.transport == "rp" and self.rsd is not None:
                 return bool(await self.rsd.get_value(key="PasswordProtected"))
             if self.lockdown is None or self.transport == "usb":
                 ld = await create_using_usbmux(serial=self.cfg.udid)
@@ -247,6 +275,8 @@ class Phone:
 
     async def screen_state(self):
         caps = await self.captions(6)
+        if not caps:
+            return "unknown", caps
         if any(m in c for c in caps for m in PROMPT_MARKERS):
             return "automation_prompt", caps
         if any("values entered" in c for c in caps):
@@ -424,14 +454,28 @@ class Phone:
 
     async def prompt_visible(self):
         from PIL import Image
-        im = Image.open(io.BytesIO(await self.screenshot())).convert("RGB")
-        W, H = im.size
-        hits = total = 0
-        for x in range(int(0.44 * W), int(0.56 * W), 3):
-            for y in range(int(0.13 * H), int(0.21 * H), 3):
-                r, g, b = im.getpixel((x, y))
-                total += 1
-                hits += b > 200 and r < 80 and 90 < g < 170
+        with Image.open(io.BytesIO(await self.screenshot())) as im:
+            W, H = im.size
+            x0, x1 = int(0.44 * W), int(0.56 * W)
+            y0, y1 = int(0.13 * H), int(0.21 * H)
+            nx = (x1 - x0 + 2) // 3
+            ny = (y1 - y0 + 2) // 3
+            if nx <= 0 or ny <= 0:
+                return False
+            roi = im.crop((x0, y0, x0 + (nx - 1) * 3 + 1, y0 + (ny - 1) * 3 + 1)).convert("RGB")
+            rw = roi.width
+            raw = roi.tobytes()
+        row_bytes = rw * 3
+        hits = 0
+        total = nx * ny
+        for row_off in range(0, ny * 3 * row_bytes, 3 * row_bytes):
+            end = row_off + nx * 9
+            rs = raw[row_off:end:9]
+            gs = raw[row_off + 1:end + 1:9]
+            bs = raw[row_off + 2:end + 2:9]
+            for r, g, b in zip(rs, gs, bs):
+                if b > 200 and r < 80 and 90 < g < 170:
+                    hits += 1
         return hits / total > 0.12
 
     def _key_xy(self, digit, rows):

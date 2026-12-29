@@ -7,8 +7,11 @@ DIR = ROOT / "directory"
 DIR.mkdir(exist_ok=True)
 
 
+_NORM_RE = re.compile(r"[^a-z0-9]+")
+
+
 def _norm(s):
-    return re.sub(r"[^a-z0-9]+", "", (s or "").lower())
+    return _NORM_RE.sub("", (s or "").lower())
 
 
 class Directory:
@@ -18,6 +21,9 @@ class Directory:
     def reload(self):
         self.apps = {}
         self.names = {}
+        self.by_bundle = {}
+        self._norm_routes = {}
+        self._norm_shortcuts = {}
         for f in ("apps-system.json", "apps-user.json"):
             p = STATE / f
             if p.exists():
@@ -29,11 +35,23 @@ class Directory:
             if p.name == "_shortcuts.json":
                 continue
             d = json.loads(p.read_text())
-            self.apps[d["bundle"]] = d
+            bundle = d["bundle"]
+            self.apps[bundle] = d
+            self.by_bundle[bundle] = d["name"]
             for n in [d["name"], *d.get("aliases", [])]:
-                self.names[_norm(n)] = d["bundle"]
+                self.names[_norm(n)] = bundle
+            nr = {}
+            for k, v in d.get("routes", {}).items():
+                nr.setdefault(_norm(k), v)
+            self._norm_routes[bundle] = nr
+        for n, b in self.names.items():
+            self.by_bundle.setdefault(b, n)
         sp = DIR / "_shortcuts.json"
         self._shortcuts = json.loads(sp.read_text()) if sp.exists() else {}
+        for k, v in self._shortcuts.items():
+            self._norm_shortcuts.setdefault(_norm(k), v)
+            for a in v.get("aliases", []):
+                self._norm_shortcuts.setdefault(_norm(a), v)
 
     def bundle_for(self, name):
         if not name:
@@ -43,35 +61,28 @@ class Directory:
         return self.names.get(_norm(name))
 
     def name_for(self, bundle):
-        d = self.apps.get(bundle)
-        if d:
-            return d["name"]
-        for n, b in self.names.items():
-            if b == bundle:
-                return n
-        return None
+        return self.by_bundle.get(bundle)
 
     def route(self, bundle, path):
         d = self.apps.get(bundle, {})
         routes = d.get("routes", {})
-        key = " > ".join(s.strip() for s in path.split(">"))
+        parts = [s.strip() for s in path.split(">")]
+        key = " > ".join(parts)
         if key in routes:
             return routes[key]
-        for k, v in routes.items():
-            if _norm(k) == _norm(key):
-                return v
+        nr = self._norm_routes.get(bundle)
+        if nr:
+            hit = nr.get(_norm(key))
+            if hit is not None:
+                return hit
         steps = []
-        for part in [s.strip() for s in path.split(">")]:
-            hit = next((v for k, v in routes.items() if _norm(k) == _norm(part)), None)
+        for part in parts:
+            hit = nr.get(_norm(part)) if nr else None
             steps.extend(hit if hit and len(hit) == 1 else [{"label": part, "scroll": True}])
         return steps
 
     def shortcut(self, name):
-        n = _norm(name)
-        for k, v in self._shortcuts.items():
-            if _norm(k) == n or n in [_norm(a) for a in v.get("aliases", [])]:
-                return v
-        return None
+        return self._norm_shortcuts.get(_norm(name))
 
     def shortcuts(self):
         return list(self._shortcuts)

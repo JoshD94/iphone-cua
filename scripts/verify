@@ -28,6 +28,8 @@ echo "== RemotePairing port discovery (offline)"
 $PY -m lab.rp_test | tail -1
 echo "== no log streams, HID always released, one guarded passcode entry (offline)"
 $PY -m lab.safety_test | tail -1
+echo "== event-driven idle server and expiry watch (offline)"
+$PY -m lab.idle_test | tail -1
 if [[ "$1" == "--app" ]]; then
   echo "== companion app compile"
   ./scripts/build-app check > /dev/null && echo "app compiles"
