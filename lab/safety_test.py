@@ -173,6 +173,50 @@ async def passcode_cases():
         ok = "used" in str(e)
     check("second unlock in the same session is refused", ok and len(taps) == n and ph.passcode_left == 0)
 
+    ph_empty = pmod.Phone(Config())
+
+    async def no_caps(n=8, timeout=2.0, stop_if=None):
+        return []
+
+    ph_empty.captions = no_caps
+    st_empty, _ = await ph_empty.screen_state()
+    check("screen_state returns unknown (not unlocked) when captions are empty", st_empty == "unknown")
+
+    ph_rp = pmod.Phone(Config(transport="rp"))
+    rp_calls = []
+
+    class FakeRsd:
+        async def get_value(self, key=None, domain=None):
+            rp_calls.append(("get_value", key))
+            return True
+
+    async def fake_connect():
+        rp_calls.append(("connect",))
+        ph_rp.rsd = FakeRsd()
+        ph_rp.transport = "rp"
+        return ph_rp.rsd
+
+    async def fail_screen():
+        rp_calls.append(("screen_state",))
+        return "unlocked", []
+
+    ph_rp.connect = fake_connect
+    ph_rp.screen_state = fail_screen
+    locked_rp = await ph_rp._is_locked()
+    check("_is_locked connects over rp and queries PasswordProtected without AccessibilityAudit fallback",
+          locked_rp is True and rp_calls == [("connect",), ("get_value", "PasswordProtected")])
+
+    import tempfile
+    td = pathlib.Path(tempfile.mkdtemp())
+    g = pmod.Guard()
+    g.path = td / "passcode_guard.json"
+    g.bump()
+    check("guard atomic write persists mode 600 and increments unverified",
+          g.read()["unverified"] == 1 and (g.path.stat().st_mode & 0o777) == 0o600)
+    g.path.write_text("{corrupt")
+    check("corrupt passcode_guard.json fails closed instead of resetting to 0",
+          g.read()["unverified"] >= Config().max_unverified_submits)
+
 
 async def prompt_case():
     ph = pmod.Phone(Config())

@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import secrets
+import tempfile
 import time
 
 from .config import SECRET_DIR, STATE, Config
@@ -15,6 +16,24 @@ APNS_FILE = STATE / "apns.json"
 APPLE_EPOCH = 978307200
 REQUEST_TTL_S = 1800
 MAX_MINUTES = 240
+DEAD_TOKEN_REASONS = frozenset(("ExpiredToken", "Unregistered", "BadDeviceToken"))
+SCHEDULE_RETRY_S = 15.0
+
+
+def _atomic_write_text(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(data)
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 class Apns:
@@ -33,11 +52,29 @@ class Apns:
         at, tok = self._jwt
         if time.time() - at < 1800:
             return tok
-        key = open(self.cfg["key_path"]).read()
+        with open(self.cfg["key_path"]) as f:
+            key = f.read()
         tok = jwt.encode({"iss": self.cfg.get("team_id", self.team_id), "iat": int(time.time())}, key,
                          algorithm="ES256", headers={"kid": self.cfg["key_id"]})
         self._jwt = (time.time(), tok)
         return tok
+
+    @staticmethod
+    def is_dead_token(res):
+        if not isinstance(res, dict) or res.get("sent"):
+            return False
+        if res.get("status") == "410":
+            return True
+        body = res.get("body") or ""
+        if body:
+            try:
+                reason = json.loads(body).get("reason")
+                if reason in DEAD_TOKEN_REASONS:
+                    return True
+            except (ValueError, AttributeError):
+                if any(r in body for r in DEAD_TOKEN_REASONS):
+                    return True
+        return False
 
     async def send(self, device_token, payload, push_type="alert", priority=10):
         if not self.ready or not device_token:
@@ -137,19 +174,33 @@ class Gate:
         self.power = power
         self.is_idle = is_idle
         self.power_checked = 0.0
+        self._seq = 0
         self.changed = asyncio.Event()
         self.wake = asyncio.Event()
 
     def _notify(self):
+        self._seq += 1
         self.changed.set()
         self.wake.set()
+
+    async def wait_change(self, seq, timeout):
+        if self._seq != seq:
+            return self._seq
+        self.changed.clear()
+        if self._seq != seq:
+            return self._seq
+        try:
+            await asyncio.wait_for(self.changed.wait(), timeout)
+        except asyncio.TimeoutError:
+            pass
+        return self._seq
 
     def save(self):
         keep = dict(sorted(self.requests.items(), key=lambda kv: kv[1]["at"])[-100:])
         self.requests = keep
         self.log = self.log[-500:]
-        self.path.write_text(json.dumps({"mode": self.mode, "requests": keep, "log": self.log, "tokens": self.tokens,
-                                         "rules": self.rules}))
+        _atomic_write_text(self.path, json.dumps({"mode": self.mode, "requests": keep, "log": self.log, "tokens": self.tokens,
+                                                  "rules": self.rules}))
 
     def event(self, event, req=None, **kw):
         e = {"at": time.time(), "event": event, **kw}
@@ -222,6 +273,15 @@ class Gate:
             log.exception("idle check failed")
             return False, f"iPhone idle state unconfirmed ({type(e).__name__})"
 
+    async def _send_token(self, token_key, payload, push_type="alert", priority=10):
+        tok = self.tokens.get(token_key)
+        res = await self.apns.send(tok, payload, push_type=push_type, priority=priority)
+        if tok and self.apns.is_dead_token(res) and self.tokens.get(token_key) == tok:
+            self.tokens.pop(token_key, None)
+            self.save()
+            log.info("pruned expired apns %s", token_key)
+        return res
+
     async def request(self, agent, reason, minutes, propose_at=None):
         minutes = max(1, min(int(minutes), MAX_MINUTES))
         rid = secrets.token_urlsafe(6)
@@ -262,14 +322,14 @@ class Gate:
         if proposed:
             req.update(status="proposed", start=float(propose_at))
             self.event("proposed", req, minutes=minutes, start=req["start"])
-            push = await self.apns.send(self.tokens.get("device_token"), {
+            push = await self._send_token("device_token", {
                 "aps": {"alert": {"title": f"{agent} proposes {clock(req['start'])}",
                                   "body": f"{reason} ({minutes} min). ✓ to schedule, ✗ to decline, Now to start."},
                         "category": "AGENT_PROPOSAL", "sound": "default", "thread-id": "agent-requests"},
                 **payload, "start": req["start"]})
             return req, push
         self.event("requested", req, minutes=minutes)
-        push = await self.apns.send(self.tokens.get("device_token"), {
+        push = await self._send_token("device_token", {
             "aps": {"alert": {"title": "Agent request", "body": f"{agent} wants to control your iPhone: {reason}"},
                     "category": "AGENT_REQUEST", "sound": "default", "thread-id": "agent-requests"}, **payload})
         return req, push
@@ -341,11 +401,11 @@ class Gate:
         }
         if not notify:
             la_aps["alert"] = {"title": "Agent active", "body": f"{req['agent']}: {req['reason']}"}
-        c1 = self._fire_apns(self.apns.send(self.tokens.get("start_token"), {"aps": la_aps}, push_type="liveactivity"))
+        c1 = self._fire_apns(self._send_token("start_token", {"aps": la_aps}, push_type="liveactivity"))
         if c1 is not None:
             await c1
         if notify:
-            c2 = self._fire_apns(self.apns.send(self.tokens.get("device_token"), {
+            c2 = self._fire_apns(self._send_token("device_token", {
                 "aps": {"alert": {"title": title, "body": f"{req['agent']} is using your iPhone until {clock(until)}: {req['reason']}"},
                         "category": "AGENT_ACTIVE", "interruption-level": "passive"},
                 "rid": req["id"]}))
@@ -358,7 +418,7 @@ class Gate:
         self._notify()
         if s:
             self.event(why, self.requests.get(s["rid"]) or {"id": s["rid"], "agent": s["agent"], "reason": s["reason"]}, via=via)
-            c1 = self._fire_apns(self.apns.send(self.tokens.get("activity_token"), {"aps": {
+            c1 = self._fire_apns(self._send_token("activity_token", {"aps": {
                 "timestamp": int(time.time()), "event": "end", "dismissal-date": int(time.time()),
                 "content-state": {"agent": s["agent"], "reason": s["reason"], "until": time.time() - APPLE_EPOCH}}},
                 push_type="liveactivity"))
@@ -381,7 +441,7 @@ class Gate:
                 deadlines.append(r["exp"])
             elif st == "scheduled":
                 if not active:
-                    deadlines.append(r["start"])
+                    deadlines.append(min(r["end"], max(r["start"], r.get("retry_at", 0.0))))
                 deadlines.append(r["end"])
         return min(deadlines) if deadlines else None
 
@@ -397,6 +457,19 @@ class Gate:
         if not self.active():
             for r in sorted(self.requests.values(), key=lambda r: r.get("start", 0)):
                 if r["status"] == "scheduled" and r["start"] <= now < r["end"]:
+                    if now < r.get("retry_at", 0.0):
+                        continue
+                    ok, why = await self.check_idle()
+                    if not ok:
+                        r["retry_at"] = now + SCHEDULE_RETRY_S
+                        if r.get("deferred_why") != why:
+                            r["deferred_why"] = why
+                            self.event(f"scheduled start deferred ({why})", r, via="schedule")
+                        else:
+                            self._notify()
+                        continue
+                    r.pop("retry_at", None)
+                    r.pop("deferred_why", None)
                     r["status"] = "allowed"
                     self.event("scheduled time arrived", r, via="schedule")
                     await self.activate(r, r["end"], notify=True, title=f"Starting now: {r['agent']}")

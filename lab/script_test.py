@@ -88,6 +88,14 @@ async def main():
     check("trailing snapshot reuses fresh fast-mode screen without extra read", out["ok"] and p5.calls.count("snapshot") == 0)
     out2 = await Runner(fast_act, p5.snapshot, p5.last).run([{"open": "Settings"}, {"snapshot": True, "force": True}])
     check("forced snapshot still reads fresh screen", out2["ok"] and p5.calls.count("snapshot") == 1)
+    p5.calls.clear()
+    out3 = await Runner(fast_act, p5.snapshot, p5.last).run([
+        {"open": "Settings", "expect": "Settings"},
+        {"wait_for": "Settings"},
+        {"wait_gone": "Nonexistent"},
+    ])
+    check("fast-mode expect/wait_for/wait_gone reuse fresh targets with zero extra snapshots",
+          out3["ok"] and p5.calls.count("snapshot") == 0)
 
     tmp = Path(tempfile.mkdtemp())
     phonemap.MAP = tmp / "apps"

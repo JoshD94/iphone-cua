@@ -1,8 +1,15 @@
 #!/bin/zsh
 cd "${0:A:h}"
-HOST="$(.venv/bin/python -m iphone_cua.config daemon_host)"
-[[ -z "$HOST" || "$HOST" == "0.0.0.0" ]] && HOST="127.0.0.1"
-URL="${IPHONE_CUA_URL:-http://$HOST:$(.venv/bin/python -m iphone_cua.config daemon_port)}"
+case "$1" in
+  -h|--help|help|"")
+    print -r -- "usage: ./ctl status|stop|restart|<op> [json-args]"
+    exit 0 ;;
+esac
+if [[ -n "$IPHONE_CUA_URL" ]]; then
+  URL="$IPHONE_CUA_URL"
+else
+  URL="$(.venv/bin/python -c 'from iphone_cua.config import Config; c=Config.load(derive=False); h=c.daemon_host; h="127.0.0.1" if not h or h=="0.0.0.0" else h; print(f"http://{h}:{c.daemon_port}")')"
+fi
 TOKEN="${IPHONE_CUA_HOME:-$HOME/.config/iphone-cua}/agent_token"
 curl() {
   if [[ -r "$TOKEN" ]]; then

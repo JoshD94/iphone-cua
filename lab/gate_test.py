@@ -211,12 +211,68 @@ daemon.gate.is_idle = None
 st = signed("GET", "/app/state").json()
 check("always mode still logs the request", any(e.get("rid") == r5["rid"] for e in st["log"]))
 signed("POST", "/app/stop", {})
+signed("POST", "/app/mode", {"mode": "always"})
+r_bad_op = agent.post("/act", json={"op": "--help", "args": {}})
+check("unknown op refused with 400 before auto-starting always-mode session",
+      r_bad_op.status_code == 400 and not daemon.consent_active() and daemon.gate.session is None)
+r_bad_op2 = agent.post("/act", json={"op": "drag", "args": {}})
+check("unknown op drag refused with 400 without activating session",
+      r_bad_op2.status_code == 400 and not daemon.consent_active())
 r_auto = agent.post("/act", json={"op": "status"})
 check("always mode /act auto-starts logged session without separate request_session", r_auto.status_code == 200)
 r_act_auto = agent.post("/act", json={"op": "config", "args": {}})
 check("always mode non-status /act activates session directly", r_act_auto.status_code == 200 and daemon.consent_active())
 signed("POST", "/app/stop", {})
 signed("POST", "/app/mode", {"mode": "ask"})
+idle_state.update(ok=False, why="iPhone screen is activeOn (owner in use)")
+daemon.gate.is_idle = fake_idle
+r_sched_busy = agent.post("/session/request", json={"agent": "a-sched", "reason": "sched while busy"}).json()
+signed("POST", "/app/decide", {"rid": r_sched_busy["rid"], "decision": "later", "start": time.time() - 1})
+log_len_before = len(daemon.gate.log)
+asyncio.run(daemon.gate.tick())
+check("scheduled session defers when owner is actively using phone",
+      not daemon.consent_active() and daemon.gate.requests[r_sched_busy["rid"]]["status"] == "scheduled"
+      and daemon.gate.requests[r_sched_busy["rid"]].get("retry_at", 0) > time.time())
+dl_deferred = daemon.gate.next_deadline()
+check("deferred scheduled session sets finite retry deadline", dl_deferred is not None and dl_deferred > time.time())
+log_len_after_one = len(daemon.gate.log)
+daemon.gate.requests[r_sched_busy["rid"]]["retry_at"] = time.time() - 1
+asyncio.run(daemon.gate.tick())
+check("repeated defer with same reason does not spam audit log", len(daemon.gate.log) == log_len_after_one and log_len_after_one == log_len_before + 1)
+idle_state.update(ok=True, why="idle")
+daemon.gate.requests[r_sched_busy["rid"]]["retry_at"] = time.time() - 1
+asyncio.run(daemon.gate.tick())
+check("deferred scheduled session starts once owner becomes idle",
+      daemon.consent_active() and daemon.gate.session["rid"] == r_sched_busy["rid"])
+signed("POST", "/app/stop", {})
+daemon.gate.is_idle = None
+daemon.gate.tokens["activity_token"] = "expired-tok-123"
+apns_calls = []
+
+
+async def fake_apns_send(tok, payload, push_type="alert", priority=10):
+    apns_calls.append(tok)
+    if tok == "expired-tok-123":
+        return {"sent": False, "status": "410", "ms": 5, "body": '{"reason":"ExpiredToken"}'}
+    return {"sent": True, "status": "200", "ms": 5}
+
+
+orig_apns_send = daemon.gate.apns.send
+daemon.gate.apns.send = fake_apns_send
+asyncio.run(daemon.gate._send_token("activity_token", {"aps": {}}, push_type="liveactivity"))
+check("410 ExpiredToken automatically prunes dead APNs token",
+      "activity_token" not in daemon.gate.tokens and apns_calls == ["expired-tok-123"])
+daemon.gate.tokens["device_token"] = "bad-tok-456"
+
+
+async def fake_apns_bad(tok, payload, push_type="alert", priority=10):
+    return {"sent": False, "status": "400", "ms": 5, "body": '{"reason":"BadDeviceToken"}'}
+
+
+daemon.gate.apns.send = fake_apns_bad
+asyncio.run(daemon.gate._send_token("device_token", {"aps": {}}, push_type="alert"))
+check("400 BadDeviceToken automatically prunes dead APNs token", "device_token" not in daemon.gate.tokens)
+daemon.gate.apns.send = orig_apns_send
 daemon.gate.session = {"rid": "x", "agent": "t", "reason": "", "until": time.time() - 1, "started": 0}
 asyncio.run(daemon.gate.tick())
 check("expiry ends session", daemon.gate.session is None)

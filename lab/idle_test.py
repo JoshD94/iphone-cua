@@ -83,6 +83,20 @@ class _Timebase(ctypes.Structure):
 
 
 def _sample_proc(pid):
+    if sys.platform == "linux":
+        sched = Path(f"/proc/{pid}/schedstat")
+        if sched.exists():
+            cpu_s = int(sched.read_text().split()[0]) / 1e9
+        else:
+            stat = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+            cpu_s = (int(stat[11]) + int(stat[12])) / os.sysconf(os.sysconf_names["SC_CLK_TCK"])
+        vol = nonvol = 0
+        for ln in Path(f"/proc/{pid}/status").read_text().splitlines():
+            if ln.startswith("voluntary_ctxt_switches:"):
+                vol = int(ln.split(":", 1)[1])
+            elif ln.startswith("nonvoluntary_ctxt_switches:"):
+                nonvol = int(ln.split(":", 1)[1])
+        return cpu_s, vol, vol + nonvol
     lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
     tb = _Timebase()
     lib.mach_timebase_info(ctypes.byref(tb))

@@ -93,6 +93,10 @@ async def _spawn_start():
 act_lock = asyncio.Lock()
 
 
+_auth_cache = {"host_key": None, "own": frozenset(), "tok_raw": None, "tok_digest": b"",
+               "phone_key": None, "phone_ips": frozenset(), "cidr_key": None, "nets": (), "ip_ok": {}}
+
+
 def client_ip(request: Request):
     return request.client.host if request.client else ""
 
@@ -104,17 +108,26 @@ def is_phone(request: Request):
 def host_ok(request: Request):
     host = request.headers.get("host", "").strip().lower()
     name = host[1:].split("]", 1)[0] if host.startswith("[") else host.rsplit(":", 1)[0]
-    own = {"127.0.0.1", "localhost", "::1", cfg.consent_host, *cfg.allowed_hosts}
-    if cfg.daemon_host not in ("", "0.0.0.0", "::"):
-        own.add(cfg.daemon_host)
-    return bool(name) and name in {h.lower() for h in own if h}
+    if not name:
+        return False
+    hk = (cfg.consent_host, cfg.daemon_host, tuple(cfg.allowed_hosts))
+    if _auth_cache["host_key"] != hk:
+        own = {"127.0.0.1", "localhost", "::1", cfg.consent_host, *cfg.allowed_hosts}
+        if cfg.daemon_host not in ("", "0.0.0.0", "::"):
+            own.add(cfg.daemon_host)
+        _auth_cache["own"] = frozenset(h.lower() for h in own if h)
+        _auth_cache["host_key"] = hk
+    return name in _auth_cache["own"]
 
 
 def token_ok(request: Request):
     sent = request.headers.get(TOKEN_HEADER, "")
     if not AGENT_TOKEN or not sent:
         return False
-    return hmac.compare_digest(hashlib.sha256(sent.encode()).digest(), hashlib.sha256(AGENT_TOKEN.encode()).digest())
+    if _auth_cache["tok_raw"] != AGENT_TOKEN:
+        _auth_cache["tok_digest"] = hashlib.sha256(AGENT_TOKEN.encode()).digest()
+        _auth_cache["tok_raw"] = AGENT_TOKEN
+    return hmac.compare_digest(hashlib.sha256(sent.encode()).digest(), _auth_cache["tok_digest"])
 
 
 def is_agent(request: Request):
@@ -122,16 +135,31 @@ def is_agent(request: Request):
     if AGENT_TOKEN is not None and not (token_ok(request) and host_ok(request)):
         log.info("agent call refused from %s: missing or wrong token or host", ip)
         return False
-    phone_ips = {*cfg.wda_hosts, *cfg.consent_phone_ips, cfg.lan_host, cfg.rp_host, cfg.wda_bind_ip, cfg.phone_ip} - {""}
-    if ip in phone_ips:
+    pk = (tuple(cfg.wda_hosts), tuple(cfg.consent_phone_ips), cfg.lan_host, cfg.rp_host, cfg.wda_bind_ip, cfg.phone_ip)
+    if _auth_cache["phone_key"] != pk:
+        _auth_cache["phone_ips"] = frozenset({*cfg.wda_hosts, *cfg.consent_phone_ips, cfg.lan_host, cfg.rp_host, cfg.wda_bind_ip, cfg.phone_ip} - {""})
+        _auth_cache["phone_key"] = pk
+    if ip in _auth_cache["phone_ips"]:
         return False
     if getattr(request, "method", "GET") == "POST" and not request.headers.get("content-type", "").startswith("application/json"):
         return False
+    ck = tuple(cfg.agent_cidrs)
+    if _auth_cache["cidr_key"] != ck:
+        _auth_cache["nets"] = tuple(ipaddress.ip_network(n, strict=False) for n in ck)
+        _auth_cache["cidr_key"] = ck
+        _auth_cache["ip_ok"].clear()
+    hit = _auth_cache["ip_ok"].get(ip)
+    if hit is not None:
+        return hit
     try:
         addr = ipaddress.ip_address(ip)
     except ValueError:
         return False
-    return any(addr in ipaddress.ip_network(n, strict=False) for n in cfg.agent_cidrs)
+    ok = any(addr in net for net in _auth_cache["nets"])
+    if len(_auth_cache["ip_ok"]) >= 512:
+        _auth_cache["ip_ok"].clear()
+    _auth_cache["ip_ok"][ip] = ok
+    return ok
 
 
 def record(op, t0, out_bytes, extra=None):
@@ -364,6 +392,9 @@ async def calm():
     at = last.get("calm_at") or 0.0
     if not at or not fast():
         return
+    t = confirm["task"]
+    if t and not t.done():
+        t.cancel()
     gap = at - time.monotonic()
     if gap > 0:
         await nap(gap)
@@ -1371,12 +1402,23 @@ async def status_payload():
             "guard": phone.guard.read(), "timings": phone.timings}
 
 
+VALID_OPS = frozenset((
+    "status", "unlock", "probe", "automation_ui_kill", "automation_ui", "hid_close", "sysmon",
+    "lock_now", "lock", "runner_stop", "config", "map", "script", "web", "web_close", "ax",
+    "runner_start", "route", "learn", "snapshot", "read", "tap", "double_tap", "long_press",
+    "type", "swipe", "back", "home", "open", "screenshot", "find", "tree", "items",
+    "terminate", "do", "wait",
+))
+
+
 async def api_act(request: Request):
     if not is_agent(request):
         return JSONResponse({"error": "forbidden"}, 403)
     body = await request.json()
     op = body.get("op")
     args = body.get("args") or {}
+    if op not in VALID_OPS:
+        return JSONResponse({"ok": False, "error": f"unknown op {op!r}"}, 400)
     if op not in ("status", "automation_ui") and not consent_active():
         if gate.mode == "always":
             req, push = await gate.request(body.get("agent") or "agent", body.get("reason") or f"auto:{op}", cfg.consent_minutes_default)
@@ -1440,16 +1482,18 @@ async def api_wait_consent(request: Request):
     secs = min(float(request.query_params.get("secs", 60)), 600)
     rid = request.query_params.get("rid")
     follow = request.query_params.get("follow") in ("1", "true")
-    end = time.time() + secs
-    while time.time() < end:
+    end = time.monotonic() + secs
+    while True:
+        seq = gate._seq
         if consent_active():
             return JSONResponse({"ok": True, "state": "active"})
         r = gate.requests.get(rid) if rid else None
         if r and (r["status"] in ("denied", "expired", "cancelled") or (r["status"] == "scheduled" and not follow)):
             return JSONResponse({"ok": False, "state": r["status"], "start": r.get("start"), "end": r.get("end")})
-        gate.changed.clear()
-        with contextlib.suppress(asyncio.TimeoutError):
-            await asyncio.wait_for(gate.changed.wait(), 1)
+        rem = end - time.monotonic()
+        if rem <= 0:
+            break
+        await gate.wait_change(seq, rem)
     r = gate.requests.get(rid) if rid else None
     return JSONResponse({"ok": False, "state": r["status"] if r else ("pending" if gate.pending() else "none"),
                          "start": r.get("start") if r else None})

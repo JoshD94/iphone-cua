@@ -8,21 +8,31 @@ ABBR = {
     "StaticText": "text", "Image": "img", "NavigationBar": "nav", "Alert": "alert", "Sheet": "sheet",
     "Toggle": "toggle", "Key": "key", "PageIndicator": "pages", "TabBar": "tabbar", "Keyboard": "keyboard",
 }
-INTERACTIVE = {"Button", "Cell", "Switch", "TextField", "SecureTextField", "SearchField", "Link", "Tab", "Slider",
-               "SegmentedControl", "MenuItem", "PickerWheel", "Stepper", "TextView", "Icon", "Toggle", "PageIndicator", "Key"}
-CONTAINERS_SHOWN = {"NavigationBar", "Alert", "Sheet"}
+INTERACTIVE = frozenset(("Button", "Cell", "Switch", "TextField", "SecureTextField", "SearchField", "Link", "Tab", "Slider",
+                         "SegmentedControl", "MenuItem", "PickerWheel", "Stepper", "TextView", "Icon", "Toggle", "PageIndicator", "Key"))
+CONTAINERS_SHOWN = frozenset(("NavigationBar", "Alert", "Sheet"))
+_TYPED = frozenset(("TextField", "SearchField", "SecureTextField", "TextView", "Switch"))
+_FALSE_VIS = frozenset(("0", "False", "false", False, 0))
+_LOWER_DOTTED = re.compile(r"[a-z][a-z0-9]*(\.[a-z0-9]+)+")
+_RECT_NUM = re.compile(r"-?[\d.]+")
 
 
 def from_xml(xml):
+    _float = float
+
     def conv(n):
         a = n.attrib
-        d = {"type": a.get("type", n.tag).replace("XCUIElementType", ""), "label": a.get("label"), "name": a.get("name"),
+        t = a.get("type", n.tag)
+        if t.startswith("XCUIElementType"):
+            t = t[15:]
+        d = {"type": t, "label": a.get("label"), "name": a.get("name"),
              "value": a.get("value"), "isEnabled": "0" if a.get("enabled") == "false" else "1",
-             "rect": {"x": float(a.get("x", 0)), "y": float(a.get("y", 0)),
-                      "width": float(a.get("width", 0)), "height": float(a.get("height", 0))},
+             "rect": {"x": _float(a.get("x", 0)), "y": _float(a.get("y", 0)),
+                      "width": _float(a.get("width", 0)), "height": _float(a.get("height", 0))},
              "children": [conv(c) for c in n]}
-        if "bundleId" in a:
-            d["bundleId"] = a["bundleId"]
+        bid = a.get("bundleId")
+        if bid is not None:
+            d["bundleId"] = bid
         return d
     return conv(ET.fromstring(xml.encode() if isinstance(xml, str) else xml))
 
@@ -32,19 +42,22 @@ def _rect(e):
     if isinstance(r, dict):
         return r["x"], r["y"], r["width"], r["height"]
     f = e.get("frame") or ""
-    m = re.findall(r"-?[\d.]+", f)
+    m = _RECT_NUM.findall(f)
     return tuple(float(x) for x in m[:4]) if len(m) >= 4 else (0, 0, 0, 0)
 
 
 def _txt(v, n=60):
     if v is None:
         return None
-    s = str(v).strip().replace("\n", " ")
+    s = v if isinstance(v, str) else str(v)
+    s = s.strip()
+    if "\n" in s:
+        s = s.replace("\n", " ")
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
 def _vis(e, W, H):
-    if str(e.get("isVisible", "1")) in ("0", "False", "false"):
+    if e.get("isVisible", "1") in _FALSE_VIS:
         return False
     x, y, w, h = _rect(e)
     return w > 1 and h > 1 and x + w > 0 and y + h > 0 and x < W and y < H
@@ -56,51 +69,70 @@ def compact(src, max_items=120, text=True, onscreen=True):
     items, targets, seen = [], {}, set()
     keyboard = [False]
     title = [None]
+    _interactive = INTERACTIVE
+    _typed = _TYPED
+    _containers = CONTAINERS_SHOWN
+    _abbr = ABBR
+    _false_vis = _FALSE_VIS
+    _lower_dotted = _LOWER_DOTTED.fullmatch
+    _txt_fn = _txt
+    _rect_fn = _rect
 
     def walk(e, anc=()):
         t = e.get("type") or ""
-        label = _txt(e.get("label") or e.get("name"))
-        value = _txt(e.get("value"), 40)
         if t == "Keyboard":
             keyboard[0] = True
             return
+        raw_label = e.get("label")
+        raw_name = e.get("name")
+        label = _txt_fn(raw_label or raw_name)
         if t == "NavigationBar" and label and not title[0] and not label.startswith("_Tt"):
             title[0] = label
-        vis = _vis(e, W, H) if onscreen else _rect(e)[2] > 1 and _rect(e)[3] > 1
+        x, y, w, h = _rect_fn(e)
+        if onscreen:
+            vis = (e.get("isVisible", "1") not in _false_vis and w > 1 and h > 1 and x + w > 0 and y + h > 0 and x < W and y < H)
+        else:
+            vis = w > 1 and h > 1
         keep = False
+        value = None
+        en = e.get("isEnabled", "1")
+        disabled = en == "0" or en == 0
         if vis:
-            if t in INTERACTIVE and str(e.get("isEnabled", "1")) not in ("0",):
-                keep = bool(label or value or t in ("TextField", "SearchField", "SecureTextField", "TextView", "Switch"))
-            elif t in INTERACTIVE:
-                keep = bool(label)
-            elif text and t == "StaticText" and label and not any(label in a for a in anc):
+            value = _txt_fn(e.get("value"), 40)
+            if t in _interactive:
+                if not disabled:
+                    keep = bool(label or value or t in _typed)
+                else:
+                    keep = bool(label)
+            elif text and t == "StaticText" and label and (not anc or not any(label in a for a in anc)):
                 keep = True
             elif t == "Image" and label and str(e.get("isAccessible", "0")) == "1":
                 keep = True
-            elif t in CONTAINERS_SHOWN and t != "NavigationBar":
+            elif t in _containers and t != "NavigationBar":
                 keep = True
-        if keep and label and (label in anc or (re.fullmatch(r"[a-z][a-z0-9]*(\.[a-z0-9]+)+", label) and t != "StaticText")):
+        if keep and label and (label in anc or (t != "StaticText" and "." in label and _lower_dotted(label))):
             keep = False
         if keep:
-            x, y, w, h = _rect(e)
             sig = (t, label, int(x), int(y))
             if sig not in seen:
                 seen.add(sig)
                 eid = f"e{len(items) + 1}"
-                it = {"id": eid, "t": ABBR.get(t, t.lower()), "l": label}
+                it = {"id": eid, "t": _abbr.get(t, t.lower()), "l": label}
                 if value is not None and value != label:
                     it["v"] = value
-                if str(e.get("isEnabled", "1")) == "0":
+                if disabled:
                     it["off"] = 1
                 items.append(it)
-                ident = e.get("name") if e.get("name") and e.get("name") != e.get("label") else None
+                ident = raw_name if raw_name and raw_name != raw_label else None
                 targets[eid] = {"x": x + w / 2, "y": y + h / 2, "type": t, "label": label, "rect": [x, y, w, h],
                                 "ident": ident, "value": value}
         if t == "Icon":
             return
-        sub = anc + ((label,) if label and t in INTERACTIVE else ())
-        for c in e.get("children") or []:
-            walk(c, sub)
+        children = e.get("children")
+        if children:
+            sub = anc + (label,) if label and t in _interactive else anc
+            for c in children:
+                walk(c, sub)
 
     walk(root)
     truncated = len(items) > max_items
