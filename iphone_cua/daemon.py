@@ -37,7 +37,7 @@ phone = Phone(cfg)
 directory = Directory()
 gate = Gate(on_end=lambda: _spawn_end(), power=lambda: phone.charging(), on_start=lambda: _spawn_start(), is_idle=lambda: _phone_idle())
 pmap = phonemap.PhoneMap()
-web = Web(phone.connect)
+web = Web(phone.connect, release=phone.kill_bundle)
 app_versions = {}
 ax_ms_by_app = {}
 metrics = collections.deque(maxlen=200)
@@ -56,6 +56,18 @@ async def _spawn_end():
     asyncio.create_task(_end_session())
 
 
+UNREACHABLE = "iPhone not reachable or pairing rejected; run scripts/pair"
+
+
+def busy_reply(why, rid=None):
+    extra = {"rid": rid} if rid else {}
+    if why == UNREACHABLE:
+        return JSONResponse({"ok": False, "state": "unreachable", **extra, "error": why}, 503)
+    return JSONResponse({"ok": False, "state": "owner_in_use", **extra,
+                         "error": f"needs the owner: {why}; do not use Phone CUA while the owner is using the iPhone. "
+                                  "Stop and wait until the phone is locked with screen off or ask the owner."}, 409)
+
+
 async def _phone_idle():
     if os.environ.get("IPHONE_CUA_TEST") or cfg.transport == "sim":
         return True, "idle"
@@ -64,6 +76,11 @@ async def _phone_idle():
             return True, "session active"
         ok = False
         try:
+            try:
+                await asyncio.wait_for(phone.connect(), 25)
+            except Exception as e:
+                log.info("idle check could not connect: %r", e)
+                return False, UNREACHABLE
             bl = await asyncio.wait_for(phone.backlight(), 15)
             if bl != "off":
                 return False, f"iPhone screen is {bl or 'state unknown'} (owner in use)"
@@ -265,6 +282,7 @@ async def ensure_ready(need_runner=True):
     if need_runner:
         keepalive["runner_used"] = time.time()
         if time.time() - phone.wda.ok_at > cfg.ready_cache_s and not await phone.runner_alive():
+            await web.close()
             await phone.start_runner()
             awake(True)
             record("runner_start", t0, 0)
@@ -730,6 +748,7 @@ async def activate(bundle):
 
 
 async def op_open(args):
+    await web.close()
     app = args.get("app") or ""
     path = args.get("path")
     if ">" in app and not path:
@@ -1082,7 +1101,7 @@ async def act(op, args):
         return await run_script(args.get("steps") or [], args.get("final_snapshot", True))
     if op == "web":
         await ensure_ready(False)
-        res = await web.run(args)
+        res = await web_run(args)
         return res if res is not None else "ok"
     if op == "web_close":
         await web.close()
@@ -1227,6 +1246,7 @@ async def act(op, args):
     elif op == "open":
         if need:
             return await op_open(args)
+        await web.close()
         await phone.launch_app(directory.bundle_for(args.get("app")) or args.get("app"))
         args.setdefault("settle", 0.5)
     elif op == "screenshot":
@@ -1357,8 +1377,16 @@ async def run_route_path(path):
     return await phonemap.run_route(pmap, RouteCtx(), app_name, target)
 
 
+async def web_run(step):
+    try:
+        return await web.run(step)
+    finally:
+        if not consent_active():
+            await web.close()
+
+
 async def run_script(steps, final_snapshot=True):
-    r = scriptmod.Runner(act, snapshot, last, web=web.run, route=run_route_path)
+    r = scriptmod.Runner(act, snapshot, last, web=web_run, route=run_route_path)
     return await r.run(steps, final_snapshot)
 
 
@@ -1423,8 +1451,7 @@ async def api_act(request: Request):
         if gate.mode == "always":
             req, push = await gate.request(body.get("agent") or "agent", body.get("reason") or f"auto:{op}", cfg.consent_minutes_default)
             if req["status"] == "busy":
-                return JSONResponse({"ok": False, "state": "owner_in_use",
-                                     "error": f"needs the owner: {push.get('why')}; do not use Phone CUA while the owner is using the iPhone"}, 409)
+                return busy_reply(push.get("why"))
         else:
             return JSONResponse({"error": "no consent", "hint": "call request_session and ask the owner to tap Allow on the phone"}, 403)
     t0 = time.time()
@@ -1463,8 +1490,7 @@ async def api_request_session(request: Request):
     req, push = await gate.request(body.get("agent", "agent"), body.get("reason", ""), minutes, body.get("propose_at"))
     url = f"http://{cfg.consent_host}:{cfg.daemon_port}/consent"
     if req["status"] == "busy":
-        return JSONResponse({"ok": False, "state": "owner_in_use", "rid": req["id"],
-                             "error": f"needs the owner: {push.get('why')}; do not use Phone CUA while the owner is using the iPhone. Stop and wait until the phone is locked with screen off or ask the owner."}, 409)
+        return busy_reply(push.get("why"), req["id"])
     if consent_active():
         return JSONResponse({"ok": True, "state": "active", "rid": req["id"], "until": gate.session["until"] if gate.session else None})
     if req["status"] == "proposed":

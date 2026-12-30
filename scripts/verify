@@ -26,6 +26,8 @@ echo "== fast path: watch with the tap, settle after transitions, clean proof ha
 $PY -m lab.fast_test | tail -1
 echo "== RemotePairing port discovery (offline)"
 $PY -m lab.rp_test | tail -1
+echo "== pairing keeps its host ID, web close frees the phone (offline)"
+$PY -m lab.pair_test | tail -1
 echo "== no log streams, HID always released, one guarded passcode entry (offline)"
 $PY -m lab.safety_test | tail -1
 echo "== event-driven idle server and expiry watch (offline)"
