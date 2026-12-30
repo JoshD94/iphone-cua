@@ -1,9 +1,9 @@
 import asyncio
 import os
 import plistlib
-import shutil
 import sys
 import time
+from dataclasses import replace
 
 from pymobiledevice3.common import get_home_folder
 from pymobiledevice3.exceptions import RemotePairingCompletedError
@@ -37,14 +37,19 @@ async def lockdown(cfg, hosts):
     record = await get_preferred_pair_record(cfg.udid, STATE)
     for host in hosts:
         try:
-            return await asyncio.wait_for(
+            ld = await asyncio.wait_for(
                 create_using_tcp(host, identifier=cfg.udid, pair_record=record, autopair=False), 6)
+            if ld.paired and ld.udid == cfg.udid:
+                return ld
+            await ld.close()
+            errors.append(f"{host}: not the paired iPhone")
         except Exception as e:
             errors.append(f"{host}: {type(e).__name__}")
     raise ConnectionError("; ".join(errors))
 
 
 async def works(cfg):
+    cfg = replace(cfg, transport="rp")
     phone = Phone(cfg)
     try:
         await asyncio.wait_for(phone.connect(), 30)
@@ -67,7 +72,9 @@ async def repair(cfg, hosts, wait_s=90):
                 sys.exit(f"iPhone not reachable: {e}. Unlock it on the same Wi-Fi as this Mac, or plug it in.")
             await asyncio.sleep(1)
     if path.exists():
-        shutil.copy2(path, STATE / f"remote-pair-{int(time.time())}.plist.bak")
+        backup = STATE / f"remote-pair-{int(time.time())}.plist.bak"
+        with open(os.open(backup, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+            f.write(path.read_bytes())
     service = await RemotePairingLockdownService.create(ld)
     try:
         await asyncio.wait_for(service.connect(autopair=True), 30)
