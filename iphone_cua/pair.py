@@ -31,7 +31,11 @@ def pin_host(path, identifier):
 async def lockdown(cfg, hosts):
     errors = []
     try:
-        return await asyncio.wait_for(create_using_usbmux(serial=cfg.udid, autopair=False), 6)
+        ld = await asyncio.wait_for(create_using_usbmux(serial=cfg.udid, autopair=False), 6)
+        if ld.paired:
+            return ld
+        await ld.close()
+        errors.append("usbmux: this Mac is not trusted by the iPhone")
     except Exception as e:
         errors.append(f"usbmux: {type(e).__name__}")
     record = await get_preferred_pair_record(cfg.udid, STATE)

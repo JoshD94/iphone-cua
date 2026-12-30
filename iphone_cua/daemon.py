@@ -748,6 +748,7 @@ async def activate(bundle):
 
 
 async def op_open(args):
+    await web.close()
     app = args.get("app") or ""
     path = args.get("path")
     if ">" in app and not path:
@@ -1100,11 +1101,7 @@ async def act(op, args):
         return await run_script(args.get("steps") or [], args.get("final_snapshot", True))
     if op == "web":
         await ensure_ready(False)
-        try:
-            res = await web.run(args)
-        finally:
-            if not consent_active():
-                await web.close()
+        res = await web_run(args)
         return res if res is not None else "ok"
     if op == "web_close":
         await web.close()
@@ -1115,8 +1112,6 @@ async def act(op, args):
     need = use_runner(op, args)
     last["mode"] = "runner" if need else "quiet"
     last["unread"] = False
-    if op == "open":
-        await web.close()
     await ensure_ready(need)
     if op == "runner_start":
         return {"runner": True, "s": phone.timings.get("runner_start_s")}
@@ -1381,8 +1376,16 @@ async def run_route_path(path):
     return await phonemap.run_route(pmap, RouteCtx(), app_name, target)
 
 
+async def web_run(step):
+    try:
+        return await web.run(step)
+    finally:
+        if not consent_active():
+            await web.close()
+
+
 async def run_script(steps, final_snapshot=True):
-    r = scriptmod.Runner(act, snapshot, last, web=web.run, route=run_route_path)
+    r = scriptmod.Runner(act, snapshot, last, web=web_run, route=run_route_path)
     return await r.run(steps, final_snapshot)
 
 

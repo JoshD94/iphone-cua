@@ -47,6 +47,41 @@ async def main():
     assert await pair.works(Config(transport="auto")) is None and seen == ["rp"]
     assert daemon.busy_reply(daemon.UNREACHABLE).status_code == 503
     assert daemon.busy_reply("iPhone is unlocked (owner in use)", "r").status_code == 409
+    closed = []
+
+    class FakeWeb:
+        async def run(self, step):
+            return "ran"
+
+        async def close(self):
+            closed.append(1)
+
+    daemon.web = FakeWeb()
+    daemon.consent_active = lambda: True
+    assert await daemon.web_run({}) == "ran" and closed == []
+    daemon.consent_active = lambda: False
+    assert await daemon.web_run({}) == "ran" and closed == [1]
+
+    class Unpaired:
+        paired = False
+        udid = "x"
+
+        async def close(self):
+            closed.append("ld")
+
+    async def unpaired(*a, **k):
+        return Unpaired()
+
+    async def no_record(*a, **k):
+        return None
+
+    pair.create_using_usbmux = pair.create_using_tcp = unpaired
+    pair.get_preferred_pair_record = no_record
+    try:
+        await pair.lockdown(Config(udid="x"), ["h"])
+        raise AssertionError("accepted an unpaired phone")
+    except ConnectionError:
+        assert closed == [1, "ld", "ld"]
     print("pair_test: PASS")
 
 
