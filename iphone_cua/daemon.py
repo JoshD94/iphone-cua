@@ -1246,6 +1246,7 @@ async def act(op, args):
     elif op == "open":
         if need:
             return await op_open(args)
+        await web.close()
         await phone.launch_app(directory.bundle_for(args.get("app")) or args.get("app"))
         args.setdefault("settle", 0.5)
     elif op == "screenshot":
