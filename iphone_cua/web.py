@@ -80,8 +80,9 @@ JS_TEXT_PRESENT = "return document.body.innerText.toLowerCase().includes(argumen
 
 
 class Web:
-    def __init__(self, connect):
+    def __init__(self, connect, release=None):
         self.connect = connect
+        self.release = release
         self.svc = None
         self.session = None
         self.timings = {}
@@ -108,6 +109,11 @@ class Web:
                 await asyncio.wait_for(s.stop_session(), 5)
             except Exception as e:
                 log.info("web session stop: %r", e)
+            if self.release is not None:
+                try:
+                    await asyncio.wait_for(self.release(SAFARI), 10)
+                except Exception as e:
+                    log.info("safari release: %r", e)
         if svc is not None:
             try:
                 await svc.close()

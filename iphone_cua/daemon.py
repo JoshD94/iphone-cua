@@ -37,7 +37,7 @@ phone = Phone(cfg)
 directory = Directory()
 gate = Gate(on_end=lambda: _spawn_end(), power=lambda: phone.charging(), on_start=lambda: _spawn_start(), is_idle=lambda: _phone_idle())
 pmap = phonemap.PhoneMap()
-web = Web(phone.connect)
+web = Web(phone.connect, release=phone.kill_bundle)
 app_versions = {}
 ax_ms_by_app = {}
 metrics = collections.deque(maxlen=200)
@@ -64,6 +64,11 @@ async def _phone_idle():
             return True, "session active"
         ok = False
         try:
+            try:
+                await asyncio.wait_for(phone.connect(), 25)
+            except Exception as e:
+                log.info("idle check could not connect: %r", e)
+                return False, "iPhone not reachable or pairing rejected; run scripts/pair"
             bl = await asyncio.wait_for(phone.backlight(), 15)
             if bl != "off":
                 return False, f"iPhone screen is {bl or 'state unknown'} (owner in use)"
@@ -265,6 +270,7 @@ async def ensure_ready(need_runner=True):
     if need_runner:
         keepalive["runner_used"] = time.time()
         if time.time() - phone.wda.ok_at > cfg.ready_cache_s and not await phone.runner_alive():
+            await web.close()
             await phone.start_runner()
             awake(True)
             record("runner_start", t0, 0)
