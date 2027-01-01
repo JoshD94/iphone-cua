@@ -750,13 +750,26 @@ async def activate(bundle):
     await phone.wda.activate(bundle)
 
 
+async def find_new_app(app):
+    from pymobiledevice3.services.installation_proxy import InstallationProxyService
+    try:
+        async with InstallationProxyService(lockdown=await phone.connect()) as ip:
+            apps = await ip.get_apps(application_type="User")
+    except Exception as e:
+        log.info("app list refresh failed: %r", e)
+        return app
+    if apps:
+        directory.save_user_apps(apps)
+    return directory.bundle_for(app) or app
+
+
 async def op_open(args):
     await web.close()
     app = args.get("app") or ""
     path = args.get("path")
     if ">" in app and not path:
         app, path = [s.strip() for s in app.split(">", 1)]
-    bundle = directory.bundle_for(app) or app
+    bundle = directory.bundle_for(app) or await find_new_app(app)
     try:
         await activate(bundle)
     except Exception as e:
