@@ -394,7 +394,44 @@ async def daemon_cases():
         d.last.update(app="com.apple.springboard", text=text)
         await d.ensure_ready()
         check(f"lock screen seen mid-session is unlocked at once ({text[:22]})", calls.count("unlock") == want)
+    calls.clear()
+    d.keepalive.update(last_act=time.time(), awake=object())
+    d.last.update(app="com.apple.springboard", text='e1 secure "Passcode field"', targets={"e2": {"x": 1, "y": 2, "label": "Camera", "type": "Button"}})
+    try:
+        await d.act("tap", {"id": "e2"})
+        check("a tap aimed at the lock screen is refused after the unlock", False)
+    except KeyError:
+        check("a tap aimed at the lock screen is refused after the unlock", calls.count("unlock") == 1 and not d.last["targets"])
+
+    async def refuse():
+        raise d.HumanNeeded("screen on")
+    ph.unlock = refuse
+    d.last.update(app="com.apple.springboard", text='e1 secure "Passcode field"')
+    stamp = time.time() - 1
+    calls.clear()
+    d.keepalive.update(last_act=stamp, awake=object())
+    try:
+        await d.ensure_ready()
+    except d.HumanNeeded:
+        pass
+    check("a refused unlock lets the screen sleep", d.keepalive["last_act"] == stamp and calls == ["awake False"])
     ph.is_locked, ph.unlock, d.runner_up, d.nap = keep[:4]
+
+    looks, real, active = [], d.user_apps, d.consent_active
+
+    async def none():
+        looks.append(1)
+        return {}
+    d.user_apps, d.consent_active = none, lambda: True
+    first = [await d.find_new_app("No Such App") for _ in range(2)]
+    check("an unknown app name is looked up once a minute", looks == [1] and first == ["No Such App"] * 2)
+    d.consent_active = lambda: False
+    try:
+        await d.find_new_app("Other App")
+        check("an app never opens after the session ends", False)
+    except d.HumanNeeded:
+        check("an app never opens after the session ends", True)
+    d.user_apps, d.consent_active = real, active
     d.last.clear()
     d.last.update(keep[4])
     d.keepalive["awake"] = None
