@@ -53,6 +53,14 @@ class Directory:
             for a in v.get("aliases", []):
                 self._norm_shortcuts.setdefault(_norm(a), v)
 
+    def save_user_apps(self, apps):
+        p = STATE / "apps-user.json"
+        tmp = p.with_suffix(".new")
+        tmp.touch(mode=0o600)
+        tmp.write_text(json.dumps(apps, default=str))
+        tmp.replace(p)
+        self.reload()
+
     def bundle_for(self, name):
         if not name:
             return None

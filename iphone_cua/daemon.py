@@ -191,6 +191,7 @@ def record(op, t0, out_bytes, extra=None):
 keepalive = {"task": None, "last_act": 0.0, "runner_used": 0.0, "awake": None, "session": None}
 LIVE_CONFIG = ("scroll_wait_s", "scroll_read_s", "switch_settle_s", "read_gap_s", "change_min_s", "home_first_s", "drag_dur_s", "drag_hold_s", "steady_s", "tap_first_s", "nav_settle_s", "driver", "runner_idle_s", "settle_s", "ready_cache_s", "type_frequency", "type_via", "open_cap_s", "keepalive_idle_s",
                "tap_via", "change_wait_s", "fast", "prewarm")
+SCREEN_FREE_OPS = {"open", "snapshot", "screenshot", "read", "find", "tree", "items", "home", "terminate", "wait", "runner_start", "route", "learn", "do"}
 RUNNER_OPS = {"find", "tree", "items", "do", "double_tap", "long_press", "runner_start", "route", "learn"}
 
 
@@ -273,10 +274,18 @@ async def _prewarm_session():
             log.info("prewarm failed: %r", e)
 
 
+def on_lock_screen():
+    if last.get("app") != "com.apple.springboard":
+        return False
+    text = last.get("text") or ""
+    return "Passcode field" in text or ('"Flashlight"' in text and '"Camera"' in text)
+
+
 async def ensure_ready(need_runner=True):
     if not consent_active():
         raise HumanNeeded("the session ended; stopped before touching the phone")
     was_idle = time.time() - keepalive["last_act"] > cfg.keepalive_idle_s or keepalive["awake"] is None
+    before = keepalive["last_act"]
     keepalive["last_act"] = time.time()
     if keepalive["task"] is None or keepalive["task"].done():
         keepalive["task"] = asyncio.create_task(keepalive_loop())
@@ -290,17 +299,26 @@ async def ensure_ready(need_runner=True):
             awake(True)
             record("runner_start", t0, 0)
             return
-    if need_runner and runner_up() and keepalive["awake"] is not None and not was_idle and time.time() - phone.wda.ok_at < 15.0:
+    lock_screen = on_lock_screen()
+    if need_runner and runner_up() and keepalive["awake"] is not None and not was_idle and not lock_screen and time.time() - phone.wda.ok_at < 15.0:
         awake(True)
         return
     lock_ttl = max(cfg.ready_cache_s, 20.0) if (need_runner and runner_up() and keepalive["awake"] is not None) else cfg.ready_cache_s
-    locked = None if was_idle else phone.fresh("locked", lock_ttl)
+    locked = None if was_idle or lock_screen else phone.fresh("locked", lock_ttl)
     if locked is None:
         locked = await phone.is_locked()
     if locked:
-        await phone.unlock()
+        try:
+            await phone.unlock()
+        except HumanNeeded:
+            keepalive["last_act"] = before
+            awake(False)
+            raise
+        last.update(targets={}, app=None, text="", rows=None, src=None, fresh=False)
         record("unlock", t0, 0)
         await nap(0.8)
+        awake(True)
+        return True
     elif was_idle and await phone.backlight() != "activeOn" and runner_up():
         await phone.wda.tap(-5, -5)
     awake(True)
@@ -750,13 +768,39 @@ async def activate(bundle):
     await phone.wda.activate(bundle)
 
 
+unknown_apps = {}
+
+
+async def user_apps():
+    from pymobiledevice3.services.installation_proxy import InstallationProxyService
+    async with InstallationProxyService(lockdown=await phone.connect()) as ip:
+        return await ip.get_apps(application_type="User")
+
+
+async def find_new_app(app):
+    if time.time() - unknown_apps.get(app, 0) < 60:
+        return app
+    try:
+        apps = await asyncio.wait_for(user_apps(), 8)
+        if apps:
+            directory.save_user_apps(apps)
+    except Exception as e:
+        log.info("app list refresh failed: %r", e)
+    if not consent_active():
+        raise HumanNeeded("the session ended; stopped before opening the app")
+    bundle = directory.bundle_for(app)
+    if not bundle:
+        unknown_apps[app] = time.time()
+    return bundle or app
+
+
 async def op_open(args):
     await web.close()
     app = args.get("app") or ""
     path = args.get("path")
     if ">" in app and not path:
         app, path = [s.strip() for s in app.split(">", 1)]
-    bundle = directory.bundle_for(app) or app
+    bundle = directory.bundle_for(app) or await find_new_app(app)
     try:
         await activate(bundle)
     except Exception as e:
@@ -1115,7 +1159,8 @@ async def act(op, args):
     need = use_runner(op, args)
     last["mode"] = "runner" if need else "quiet"
     last["unread"] = False
-    await ensure_ready(need)
+    if await ensure_ready(need) and op not in SCREEN_FREE_OPS:
+        raise KeyError("the phone had locked and is unlocked now, so the old screen is gone; take a snapshot, then act")
     if op == "runner_start":
         return {"runner": True, "s": phone.timings.get("runner_start_s")}
     if op == "route":
