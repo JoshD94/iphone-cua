@@ -403,6 +403,11 @@ async def daemon_cases():
     except KeyError:
         check("a tap aimed at the lock screen is refused after the unlock", calls.count("unlock") == 1 and not d.last["targets"])
 
+    d.keepalive.update(last_act=time.time(), awake=object())
+    d.last.update(app="com.apple.springboard", text='e1 secure "Passcode field"', rows=[["Camera"]], src="<old/>")
+    await d.ensure_ready()
+    check("find and read take a fresh look after an unlock", d.last["rows"] is None and d.last["src"] is None)
+
     async def refuse():
         raise d.HumanNeeded("screen on")
     ph.unlock = refuse

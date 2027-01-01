@@ -314,7 +314,7 @@ async def ensure_ready(need_runner=True):
             keepalive["last_act"] = before
             awake(False)
             raise
-        last.update(targets={}, app=None, text="", fresh=False)
+        last.update(targets={}, app=None, text="", rows=None, src=None, fresh=False)
         record("unlock", t0, 0)
         await nap(0.8)
         awake(True)
