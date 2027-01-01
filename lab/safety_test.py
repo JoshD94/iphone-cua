@@ -377,6 +377,21 @@ async def daemon_cases():
     await d.ensure_ready(need_runner=False)
     check("passcode and prompt budgets are set per session, not per call",
           first == (1, 1) and ph.passcode_left == 0 and ph.prompt_left == 0)
+
+    async def relock_after(gap):
+        calls.clear()
+        d.keepalive.update(last_act=time.time() - gap, awake=object())
+        ph.wda.base, ph.wda.ok_at = "http://runner", time.time()
+        ph.seen["locked"] = (False, time.time())
+        ph.is_locked = lambda: rec("is_locked", True)
+        ph.unlock = lambda: rec("unlock")
+        await d.ensure_ready()
+        return list(calls)
+    quick, paused = await relock_after(1), await relock_after(30)
+    check("back-to-back actions skip the lock read; a pause re-reads it and unlocks a relocked phone",
+          "is_locked" not in quick and "unlock" not in quick and paused[:2] == ["is_locked", "unlock"])
+    d.keepalive["awake"] = None
+    ph.wda.base = None
     d.keepalive["task"].cancel()
 
     drags = []
