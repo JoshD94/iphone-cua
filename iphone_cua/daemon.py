@@ -273,6 +273,13 @@ async def _prewarm_session():
             log.info("prewarm failed: %r", e)
 
 
+def on_lock_screen():
+    if last.get("app") != "com.apple.springboard":
+        return False
+    text = last.get("text") or ""
+    return "Passcode field" in text or ('"Flashlight"' in text and '"Camera"' in text)
+
+
 async def ensure_ready(need_runner=True):
     if not consent_active():
         raise HumanNeeded("the session ended; stopped before touching the phone")
@@ -290,11 +297,12 @@ async def ensure_ready(need_runner=True):
             awake(True)
             record("runner_start", t0, 0)
             return
-    if need_runner and runner_up() and keepalive["awake"] is not None and not was_idle and time.time() - phone.wda.ok_at < 15.0:
+    lock_screen = on_lock_screen()
+    if need_runner and runner_up() and keepalive["awake"] is not None and not was_idle and not lock_screen and time.time() - phone.wda.ok_at < 15.0:
         awake(True)
         return
     lock_ttl = max(cfg.ready_cache_s, 20.0) if (need_runner and runner_up() and keepalive["awake"] is not None) else cfg.ready_cache_s
-    locked = None if was_idle else phone.fresh("locked", lock_ttl)
+    locked = None if was_idle or lock_screen else phone.fresh("locked", lock_ttl)
     if locked is None:
         locked = await phone.is_locked()
     if locked:

@@ -377,6 +377,27 @@ async def daemon_cases():
     await d.ensure_ready(need_runner=False)
     check("passcode and prompt budgets are set per session, not per call",
           first == (1, 1) and ph.passcode_left == 0 and ph.prompt_left == 0)
+
+    async def true():
+        return True
+
+    async def unlock():
+        calls.append("unlock")
+        return {"state": "unlocked", "s": 0}
+    keep = ph.is_locked, ph.unlock, d.runner_up, d.nap, dict(d.last)
+    ph.is_locked, ph.unlock, d.runner_up = true, unlock, lambda: True
+    d.nap = lambda s: asyncio.sleep(0)
+    for text, want in (('e1 btn "Flashlight" =Off\ne2 btn "Camera"', 1), ('e1 secure "Passcode field"', 1), ('e1 icon "Photos"', 0)):
+        calls.clear()
+        d.keepalive.update(last_act=time.time(), awake=object())
+        ph.wda.ok_at = time.time()
+        d.last.update(app="com.apple.springboard", text=text)
+        await d.ensure_ready()
+        check(f"lock screen seen mid-session is unlocked at once ({text[:22]})", calls.count("unlock") == want)
+    ph.is_locked, ph.unlock, d.runner_up, d.nap = keep[:4]
+    d.last.clear()
+    d.last.update(keep[4])
+    d.keepalive["awake"] = None
     d.keepalive["task"].cancel()
 
     drags = []
