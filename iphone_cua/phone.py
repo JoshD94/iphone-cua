@@ -491,7 +491,7 @@ class Phone:
         if self.guard.read()["unverified"] >= self.cfg.max_unverified_submits:
             raise HumanNeeded("passcode guard tripped (possible failed attempts); the owner must unlock by hand once")
         if self.passcode_left < 1:
-            raise HumanNeeded("phone is locked and this session's one passcode entry is used; the owner unlocks it by hand")
+            raise HumanNeeded("phone is locked and this session's passcode entry was used without a confirmed unlock; the owner unlocks it by hand")
         bl = await self.backlight()
         if bl != "off":
             raise HumanNeeded(f"phone is locked with its screen {bl or 'state unknown'}; the owner may be using it, so the "
@@ -622,6 +622,7 @@ class Phone:
             await asyncio.sleep(0.08)
             if not await self.is_locked():
                 self.guard.clear()
+                self.passcode_left = 1
                 self.timings["unlock_s"] = round(time.time() - t0, 2)
                 return {"state": "unlocked", "s": self.timings["unlock_s"]}
         raise HumanNeeded("unlock not confirmed after submitting; the owner must unlock by hand")

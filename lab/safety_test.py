@@ -171,7 +171,41 @@ async def passcode_cases():
         ok = False
     except pmod.HumanNeeded as e:
         ok = "used" in str(e)
-    check("second unlock in the same session is refused", ok and len(taps) == n and ph.passcode_left == 0)
+    check("no second entry after one that did not unlock the phone", ok and len(taps) == n and ph.passcode_left == 0)
+
+    real_submit_sleep = pmod.asyncio.sleep
+
+    async def no_sleep(_s):
+        await real_submit_sleep(0)
+    counts = {"submit": 0, "clear": 0}
+    ph.guard.bump = lambda: counts.__setitem__("submit", counts["submit"] + 1)
+    ph.guard.clear = lambda: counts.__setitem__("clear", counts["clear"] + 1)
+
+    async def tap_unlocks(x, y):
+        taps.append((x, y))
+        if counts["submit"] > counts["clear"]:
+            states["locked"] = False
+    pmod.asyncio.sleep = no_sleep
+    try:
+        ph.tap = tap_unlocks
+        ph.passcode_left = 1
+        for _ in range(3):
+            states["locked"], states["entered"] = True, [0, 1, 2, 3, 4, 5]
+            await ph.unlock()
+        check("a phone that locks itself again is unlocked again after each confirmed unlock",
+              counts == {"submit": 3, "clear": 3} and ph.passcode_left == 1)
+        ph.tap = tap
+        states["locked"], states["entered"] = True, [0, 1, 2, 3, 4, 5]
+        refused = 0
+        for _ in range(2):
+            try:
+                await ph.unlock()
+            except pmod.HumanNeeded:
+                refused += 1
+        check("an unconfirmed entry ends the budget even after earlier successes",
+              refused == 2 and counts == {"submit": 4, "clear": 3} and ph.passcode_left == 0)
+    finally:
+        pmod.asyncio.sleep = real_submit_sleep
 
     ph_empty = pmod.Phone(Config())
 
