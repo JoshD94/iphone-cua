@@ -378,18 +378,30 @@ async def daemon_cases():
     check("passcode and prompt budgets are set per session, not per call",
           first == (1, 1) and ph.passcode_left == 0 and ph.prompt_left == 0)
 
-    async def relock_after(gap):
+    async def ready(read_age, seen=False, refuse=False, ping=True):
         calls.clear()
-        d.keepalive.update(last_act=time.time() - gap, awake=object())
-        ph.wda.base, ph.wda.ok_at = "http://runner", time.time()
-        ph.seen["locked"] = (False, time.time())
+        d.keepalive.update(last_act=time.time() - 1, awake=object())
+        ph.wda.base = "http://runner"
+        ph.wda.ok_at = time.time() if ping else 0
+        ph.seen["locked"] = (seen, time.time() - read_age)
         ph.is_locked = lambda: rec("is_locked", True)
-        ph.unlock = lambda: rec("unlock")
-        await d.ensure_ready()
-        return list(calls)
-    quick, paused = await relock_after(1), await relock_after(30)
-    check("back-to-back actions skip the lock read; a pause re-reads it and unlocks a relocked phone",
-          "is_locked" not in quick and "unlock" not in quick and paused[:2] == ["is_locked", "unlock"])
+        ph.runner_alive = lambda: rec("ping", ping)
+        ph.start_runner = lambda: rec("start_runner")
+
+        async def unlock():
+            calls.append("unlock")
+            if refuse:
+                raise pmod.HumanNeeded("screen on")
+        ph.unlock = unlock
+        try:
+            await d.ensure_ready()
+        except pmod.HumanNeeded:
+            calls.append("refused")
+        return [c for c in calls if c in ("is_locked", "unlock", "refused", "start_runner")]
+    check("a fresh unlocked reading skips the lock read", await ready(1) == [])
+    check("steady actions never outlive the last lock reading", await ready(30) == ["is_locked", "unlock"])
+    check("a refused unlock is refused again on a quick retry", await ready(1, seen=True, refuse=True) == ["is_locked", "unlock", "refused"])
+    check("a relaunched or already-up runner still reads the lock", await ready(30, ping=False) == ["start_runner", "is_locked", "unlock"])
     d.keepalive["awake"] = None
     ph.wda.base = None
     d.keepalive["task"].cancel()

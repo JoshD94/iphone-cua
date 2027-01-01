@@ -277,8 +277,7 @@ async def _prewarm_session():
 async def ensure_ready(need_runner=True):
     if not consent_active():
         raise HumanNeeded("the session ended; stopped before touching the phone")
-    gap = time.time() - keepalive["last_act"]
-    was_idle = gap > cfg.keepalive_idle_s or keepalive["awake"] is None
+    was_idle = time.time() - keepalive["last_act"] > cfg.keepalive_idle_s or keepalive["awake"] is None
     keepalive["last_act"] = time.time()
     if keepalive["task"] is None or keepalive["task"].done():
         keepalive["task"] = asyncio.create_task(keepalive_loop())
@@ -291,14 +290,11 @@ async def ensure_ready(need_runner=True):
             await phone.start_runner()
             awake(True)
             record("runner_start", t0, 0)
-            return
-    if need_runner and runner_up() and keepalive["awake"] is not None and not was_idle and gap < LOCK_TRUST_S:
+    held = need_runner and runner_up() and keepalive["awake"] is not None
+    if not was_idle and phone.fresh("locked", LOCK_TRUST_S if held else cfg.ready_cache_s) is False:
         awake(True)
         return
-    lock_ttl = max(cfg.ready_cache_s, 20.0) if (need_runner and runner_up() and keepalive["awake"] is not None) else cfg.ready_cache_s
-    locked = None if was_idle or gap >= LOCK_TRUST_S else phone.fresh("locked", lock_ttl)
-    if locked is None:
-        locked = await phone.is_locked()
+    locked = await phone.is_locked()
     if locked:
         await phone.unlock()
         record("unlock", t0, 0)
