@@ -129,6 +129,8 @@ class Phone:
         self._ax = None
         self.seen = {}
         self.passcode_left = 0
+        self.allowed = lambda: True
+        self.lock_read_direct = False
         self.prompt_left = 0
         self.prompt_at = 0.0
         self.prompt_err = ""
@@ -243,19 +245,28 @@ class Phone:
         v = self.seen.get(key)
         return v[0] if v and time.time() - v[1] < max_age else None
 
+    def _locked_from(self, value):
+        self.lock_read_direct = isinstance(value, bool)
+        return value is not False
+
+    def _check_allowed(self):
+        if not self.allowed():
+            raise HumanNeeded("the session ended; no passcode digit is typed")
+
     async def _is_locked(self):
+        self.lock_read_direct = False
         try:
             if self.rsd is None and self.cfg.transport != "usb":
                 await self.connect()
             if self.transport == "rp" and self.rsd is not None:
-                return bool(await self.rsd.get_value(key="PasswordProtected"))
+                return self._locked_from(await self.rsd.get_value(key="PasswordProtected"))
             if self.lockdown is None or self.transport == "usb":
                 ld = await create_using_usbmux(serial=self.cfg.udid)
                 try:
-                    return bool(await ld.get_value(key="PasswordProtected"))
+                    return self._locked_from(await ld.get_value(key="PasswordProtected"))
                 finally:
                     await ld.close()
-            return bool(await self.lockdown.get_value(key="PasswordProtected"))
+            return self._locked_from(await self.lockdown.get_value(key="PasswordProtected"))
         except Exception:
             state, _ = await self.screen_state()
             return state != "unlocked"
@@ -483,6 +494,7 @@ class Phone:
         return self.cfg.key_cols[c], rows[r]
 
     async def _take_passcode(self):
+        self._check_allowed()
         if not self.cfg.auto_unlock:
             raise HumanNeeded("phone is locked and auto_unlock is off")
         code = passcode()
@@ -523,11 +535,15 @@ class Phone:
                 keys.reset_count()
             start = keys.keys
             for i, d in enumerate(code[:-1]):
+                if not self.allowed():
+                    return "the session ended; stopped before submitting"
                 await self.tap(*self._key_xy(d, rows))
                 n = await keys.wait_keys(start + i + 1, 3.0) - start
                 if n != i + 1:
                     extra = f" [{keys.diag()}]" if hasattr(keys, "diag") else ""
                     return f"key {i} not confirmed in the phone log ({n}){extra}; stopped before submitting"
+            if not self.allowed():
+                return "the session ended; stopped before submitting"
             self.guard.bump()
             await self.tap(*self._key_xy(code[-1], rows))
             await keys.wait_keys(start + len(code), 0.5)
@@ -570,6 +586,7 @@ class Phone:
         else:
             raise HumanNeeded("passcode keypad did not appear; stopped before typing any digit")
         for i, d in enumerate(code[:-1]):
+            self._check_allowed()
             await self.tap_pt(*keys[d])
             await asyncio.sleep(0.3)
             _k, entered = await self._pad_via_wda()
@@ -601,6 +618,7 @@ class Phone:
                 raise HumanNeeded("passcode keypad did not appear; stopped before typing any digit")
             rows = self.cfg.lock_rows
             for i, d in enumerate(code[:-1]):
+                self._check_allowed()
                 await self.tap(*self._key_xy(d, rows))
                 await asyncio.sleep(0.10)
                 n = await self.entered_count()
@@ -616,11 +634,12 @@ class Phone:
         return await self._submit(code, lambda: self.tap(*self._key_xy(code[-1], rows)), t0)
 
     async def _submit(self, code, last_key, t0):
+        self._check_allowed()
         self.guard.bump()
         await last_key()
         for _ in range(40):
             await asyncio.sleep(0.08)
-            if not await self.is_locked():
+            if not await self.is_locked() and self.lock_read_direct:
                 self.guard.clear()
                 self.passcode_left = 1
                 self.timings["unlock_s"] = round(time.time() - t0, 2)

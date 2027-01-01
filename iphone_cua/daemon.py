@@ -49,6 +49,7 @@ def consent_active():
     return gate.active() or not cfg.require_consent
 
 
+phone.allowed = lambda: consent_active()
 prewarm = {"task": None}
 
 
@@ -242,7 +243,7 @@ def session_key():
 def _init_session():
     if keepalive["session"] != session_key():
         keepalive["session"] = session_key()
-        phone.passcode_left = 1
+        phone.passcode_left = 1 if consent_active() else 0
         phone.prompt_left = 1
         phone.prompt_err = ""
         ids.__init__()
@@ -273,6 +274,8 @@ async def _prewarm_session():
 
 
 async def ensure_ready(need_runner=True):
+    if not consent_active():
+        raise HumanNeeded("the session ended; stopped before touching the phone")
     was_idle = time.time() - keepalive["last_act"] > cfg.keepalive_idle_s or keepalive["awake"] is None
     keepalive["last_act"] = time.time()
     if keepalive["task"] is None or keepalive["task"].done():
