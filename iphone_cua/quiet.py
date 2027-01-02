@@ -5,7 +5,17 @@ import struct
 import subprocess
 import time
 
-from pymobiledevice3.services.accessibilityaudit import AccessibilityAudit, Direction
+AccessibilityAudit = None
+Direction = None
+
+
+def _load_pmd():
+    global AccessibilityAudit, Direction
+    from pymobiledevice3.services.accessibilityaudit import AccessibilityAudit as _ax, Direction as _dir
+    if AccessibilityAudit is None:
+        AccessibilityAudit = _ax
+    if Direction is None:
+        Direction = _dir
 
 from . import prof
 from .config import ROOT, STATE
@@ -93,6 +103,8 @@ def keyboard_visible(targets, size=(402.0, 874.0)):
 
 
 async def ax_captions(rsd, limit=80, timeout=1.5):
+    if AccessibilityAudit is None or Direction is None:
+        _load_pmd()
     out = []
     t0 = time.time()
     try:

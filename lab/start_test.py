@@ -1,6 +1,7 @@
 import asyncio
 import io
 import logging
+import os
 import random
 import sys
 import time
@@ -586,12 +587,39 @@ def _():
         assert not late, f"Stop after {after:.2f} s, then {late[:4]}"
         return why
 
-    for prompt in (False, True):
+    def sweep(prompt):
+        nonlocal after
         after, why = 0.03, "stopped"
         while why:
             why = on_phone(run, prompt=prompt)
             after += 0.11
+            assert after < 60, f"cold start never succeeded (last: {why})"
         assert after > 5, after
+
+    after = 0.03
+    if os.environ.get("IPHONE_CUA_VERIFY_PARALLEL") and hasattr(os, "fork"):
+        r_fd, w_fd = os.pipe()
+        pid = os.fork()
+        if pid == 0:
+            os.close(r_fd)
+            code = 0
+            try:
+                sweep(True)
+            except BaseException as e:
+                os.write(w_fd, f"{type(e).__name__}: {e}".encode())
+                code = 1
+            os.close(w_fd)
+            os._exit(code)
+        os.close(w_fd)
+        sweep(False)
+        err = os.read(r_fd, 4096).decode(errors="replace")
+        os.close(r_fd)
+        _, st = os.waitpid(pid, 0)
+        if not os.WIFEXITED(st) or os.WEXITSTATUS(st) != 0:
+            raise AssertionError(err or "Stop sweep (prompt=True) failed")
+    else:
+        for prompt in (False, True):
+            sweep(prompt)
 
 
 @case("a hung screenshot does not hide a runner that is already up", locked=False, shots=["hang"] * 9)

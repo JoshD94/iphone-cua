@@ -5,11 +5,34 @@ import sys
 import time
 from dataclasses import replace
 
-from pymobiledevice3.common import get_home_folder
-from pymobiledevice3.exceptions import RemotePairingCompletedError
-from pymobiledevice3.lockdown import create_using_tcp, create_using_usbmux
-from pymobiledevice3.pair_records import get_preferred_pair_record, get_remote_pairing_record_filename
-from pymobiledevice3.remote.tunnel_service import RemotePairingLockdownService
+get_home_folder = None
+RemotePairingCompletedError = None
+create_using_tcp = None
+create_using_usbmux = None
+get_preferred_pair_record = None
+get_remote_pairing_record_filename = None
+RemotePairingLockdownService = None
+
+
+def _load_pmd():
+    from pymobiledevice3.common import get_home_folder as _ghf
+    from pymobiledevice3.exceptions import RemotePairingCompletedError as _rpce
+    from pymobiledevice3.lockdown import create_using_tcp as _tcp, create_using_usbmux as _usb
+    from pymobiledevice3.pair_records import (
+        get_preferred_pair_record as _gpr,
+        get_remote_pairing_record_filename as _grf,
+    )
+    from pymobiledevice3.remote.tunnel_service import RemotePairingLockdownService as _rpl
+
+    g = globals()
+    for name, val in (
+        ("get_home_folder", _ghf), ("RemotePairingCompletedError", _rpce),
+        ("create_using_tcp", _tcp), ("create_using_usbmux", _usb),
+        ("get_preferred_pair_record", _gpr), ("get_remote_pairing_record_filename", _grf),
+        ("RemotePairingLockdownService", _rpl),
+    ):
+        if g.get(name) is None:
+            g[name] = val
 
 from .config import STATE, Config
 from .phone import Phone
@@ -29,6 +52,8 @@ def pin_host(path, identifier):
 
 
 async def lockdown(cfg, hosts):
+    if create_using_usbmux is None or get_preferred_pair_record is None or create_using_tcp is None:
+        _load_pmd()
     errors = []
     try:
         ld = await asyncio.wait_for(create_using_usbmux(serial=cfg.udid, autopair=False), 6)
@@ -65,6 +90,8 @@ async def works(cfg):
 
 
 async def repair(cfg, hosts, wait_s=90):
+    if get_home_folder is None or get_remote_pairing_record_filename is None or RemotePairingLockdownService is None or RemotePairingCompletedError is None:
+        _load_pmd()
     path = get_home_folder() / f"{get_remote_pairing_record_filename(cfg.udid)}.plist"
     end = time.time() + wait_s
     while True:
