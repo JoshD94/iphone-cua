@@ -1,6 +1,7 @@
 import asyncio
 import collections
 import contextlib
+import contextvars
 import base64
 import hashlib
 import hmac
@@ -30,7 +31,7 @@ from .directory import Directory
 from .gate import Gate
 from .phone import HumanNeeded, Phone
 from .prof import nap, span
-from .wda import MjpegStream, WdaError
+from .wda import MjpegStream, WdaError, gesture_secs
 
 log = logging.getLogger("iphone_cua")
 cfg = Config.load()
@@ -51,12 +52,20 @@ def consent_active():
     return gate.active() or not cfg.require_consent
 
 
-phone.allowed = lambda: consent_active()
+bound_session = contextvars.ContextVar("bound_session", default=None)
+
+
+def session_live():
+    return consent_active() and (not cfg.require_consent or bound_session.get() in (None, session_key()))
+
+
+phone.allowed = lambda: session_live()
 prewarm = {"task": None}
 
 
 async def _spawn_end():
-    asyncio.create_task(_end_session(gate.ended_via))
+    via, gate.ended_via = gate.ended_via, None
+    asyncio.create_task(_end_session(via))
 
 
 LOCKED_LIT = "iPhone is locked but its screen is"
@@ -267,6 +276,7 @@ async def _prewarm_session():
     async with act_lock:
         if not consent_active() or runner_up():
             return
+        bound_session.set(session_key())
         _init_session()
         keepalive["last_act"] = keepalive["runner_used"] = time.time()
         if keepalive["task"] is None or keepalive["task"].done():
@@ -294,7 +304,7 @@ def on_lock_screen():
 
 
 async def ensure_ready(need_runner=True):
-    if not consent_active():
+    if not session_live():
         raise HumanNeeded("the session ended; stopped before touching the phone")
     was_idle = time.time() - keepalive["last_act"] > cfg.keepalive_idle_s or keepalive["awake"] is None
     before = keepalive["last_act"]
@@ -483,8 +493,8 @@ async def tap_fast(x, y, expect=None):
 
 
 async def drag_fast(x1, y1, x2, y2, secs=None, hold=None, until="settle", rest=False, lead_extra=0.0):
-    secs = cfg.drag_dur_s if secs is None else secs
-    hold = cfg.drag_hold_s if hold is None else hold
+    secs = gesture_secs(cfg.drag_dur_s if secs is None else secs)
+    hold = gesture_secs(cfg.drag_hold_s if hold is None else hold)
     wait = cfg.scroll_wait_s if until == "settle" else cfg.change_wait_s
     if cfg.tap_via == "runner":
         return await act_fast({"do": "drag", "from": [x1, y1], "to": [x2, y2], "dur": secs, "hold": hold, "until": until}, wait)
@@ -548,7 +558,19 @@ def full_targets():
     return compact(last["src"], max_items=5000, onscreen=False)
 
 
+def guarded(args, pt, skip=()):
+    if args.get("guard") and pt is not None:
+        for t in last["targets"].values():
+            if (t["x"], t["y"]) == tuple(pt) and t.get("type") not in skip:
+                scriptmod.refuse_risky(t)
+    return pt
+
+
 def resolve(args, prefer=()):
+    return guarded(args, _resolve(args, prefer), TEXT_TYPES if "text" in args else ())
+
+
+def _resolve(args, prefer=()):
     if "x" in args and "y" in args:
         return float(args["x"]), float(args["y"])
     lab = (args.get("label") or "").lower()
@@ -798,7 +820,7 @@ async def find_new_app(app):
             directory.save_user_apps(apps)
     except Exception as e:
         log.info("app list refresh failed: %r", e)
-    if not consent_active():
+    if not session_live():
         raise HumanNeeded("the session ended; stopped before opening the app")
     bundle = directory.bundle_for(app)
     if not bundle:
@@ -1167,7 +1189,9 @@ async def act(op, args):
         return "closed"
     if op == "ax":
         await ensure_ready(False)
-        return quiet.ax_captions_text(await quiet.ax_captions(await phone.connect(), int(args.get("limit", 80))))
+        rsd = await phone.connect()
+        phone.check_session()
+        return quiet.ax_captions_text(await quiet.ax_captions(rsd, int(args.get("limit", 80))))
     need = use_runner(op, args)
     last["mode"] = "runner" if need else "quiet"
     last["unread"] = False
@@ -1205,12 +1229,12 @@ async def act(op, args):
                 if hit is None or (not hit.get("bar") and hit.get("type") != "Tab" and hit.get("ident") != "BackButton"
                                    and not (110 < hit["y"] < H - 120)):
                     raise KeyError(args["label"])
-                pt = (hit["x"], hit["y"])
+                pt = guarded(args, (hit["x"], hit["y"]))
             else:
                 pt = resolve(args)
         except KeyError:
             if args.get("label") and need:
-                pt = await reveal(args["label"])
+                pt = guarded(args, await reveal(args["label"]))
                 revealed = True
             elif (args.get("label") or args.get("id")) and not need:
                 await snapshot_quiet()
@@ -1232,11 +1256,11 @@ async def act(op, args):
                 if not hit:
                     raise
                 log.info("target moved; tapping it at its new spot once")
-                v = await tap_fast(hit["x"], hit["y"], expect=want)
+                v = await tap_fast(*guarded(args, (hit["x"], hit["y"])), expect=want)
             hit = scrolled and v.get("why") != "nav" and (content(), last.get("head")) == held and _match(last["targets"], want, None)
             if hit:
                 log.info("tap right after a scroll changed nothing; tapping %r once more", want)
-                await tap_fast(hit["x"], hit["y"], expect=want)
+                await tap_fast(*guarded(args, (hit["x"], hit["y"])), expect=want)
             return reply(args)
         last["tap_via"] = await phone.smart_tap(*pt) if need else (await phone.tap_pt(*pt), "hid")[1]
     elif op == "double_tap":
@@ -1342,6 +1366,8 @@ async def act(op, args):
         if need:
             await w.terminate(bundle)
             return "ok"
+        await phone.connect()
+        phone.check_session()
         return {"killed_pid": await phone.kill_bundle(bundle)}
     elif op == "do":
         return await run_shortcut(args["name"], args)
@@ -1441,12 +1467,12 @@ async def web_run(step):
     try:
         return await web.run(step)
     finally:
-        if not consent_active():
+        if not session_live():
             await web.close()
 
 
 async def run_script(steps, final_snapshot=True):
-    r = scriptmod.Runner(act, snapshot, last, web=web_run, route=run_route_path)
+    r = scriptmod.Runner(act, snapshot, last, web=web_run, route=run_route_path, check=phone.check_session)
     return await r.run(steps, final_snapshot)
 
 
@@ -1547,12 +1573,13 @@ async def api_act(request: Request):
             return JSONResponse({"error": "no consent", "hint": "call request_session and ask the owner to tap Allow on the phone"}, 403)
     t0 = time.time()
     pr = prof.start()
+    bound = bound_session.set(session_key())
     try:
         if op in ("sysmon", "probe", "status", "automation_ui", "config"):
             out = await act(op, args)
         else:
             async with act_lock:
-                if op not in ("status", "automation_ui") and not consent_active():
+                if not session_live():
                     return JSONResponse({"error": "no consent", "hint": "call request_session and ask the owner to tap Allow on the phone"}, 403)
                 touched = touches()
                 try:
@@ -1574,6 +1601,8 @@ async def api_act(request: Request):
         if "dial plane is closed" in str(e) and phone.tunnel_gone():
             await phone.reset_tunnel(str(e))
         return JSONResponse({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+    finally:
+        bound_session.reset(bound)
 
 
 async def api_request_session(request: Request):
@@ -1757,7 +1786,7 @@ async def _end_session(via="agent"):
                 await phone.stop_runner()
             except Exception:
                 log.exception("runner stop failed")
-            if via not in ("app", "web"):
+            if via not in (None, "app", "web"):
                 with contextlib.suppress(Exception):
                     if not await phone.is_locked():
                         await phone.button("lock")

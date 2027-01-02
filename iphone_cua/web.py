@@ -97,18 +97,22 @@ class Web:
         from pymobiledevice3.services.webinspector import WebinspectorService
         t0 = time.time()
         rsd = await self.connect()
+        self.check()
         try:
             async with asyncio.timeout(START_TIMEOUT_S):
-                self.svc = WebinspectorService(lockdown=rsd)
-                await self.svc.connect()
-                app = await self.svc.open_app(SAFARI, timeout=8)
-                self.session = await self.svc.automation_session(app)
-                await self.session.start_session()
+                self.svc = svc = WebinspectorService(lockdown=rsd)
+                await svc.connect()
+                self.check()
+                app = await svc.open_app(SAFARI, timeout=8)
+                self.check()
+                self.session = session = await svc.automation_session(app)
+                await session.start_session()
+                self.check()
         except BaseException:
             await self.close()
             raise
         self.timings["session_start_s"] = round(time.time() - t0, 2)
-        return self.session
+        return session
 
     async def close(self):
         s, svc = self.session, self.svc

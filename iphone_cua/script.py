@@ -28,13 +28,19 @@ class ScriptError(Exception):
     pass
 
 
+def refuse_risky(hit):
+    if hit and risky(hit.get("label")):
+        raise ScriptError(f"refused: this lands on {hit['label']!r}, which looks like send/post/pay/delete; needs the owner's explicit yes")
+
+
 class Runner:
-    def __init__(self, act, snapshot, last, web=None, route=None):
+    def __init__(self, act, snapshot, last, web=None, route=None, check=None):
         self.act = act
         self.snapshot = snapshot
         self.last = last
         self.web = web
         self.route = route
+        self.check = check or (lambda: None)
         self.dirty = not bool(last.get("targets") and last.get("rows") is not None and not last.get("quiet"))
 
     async def fresh(self):
@@ -80,15 +86,14 @@ class Runner:
                 if _label_hit(targets, label) is None:
                     await self.wait(label, float(s.get("timeout", 3)))
             for hit in (self.last["targets"].get(args.get("id")), _label_hit(self.last["targets"], label) if label else None):
-                if hit and risky(hit.get("label")):
-                    raise ScriptError(f"refused: this tap lands on {hit['label']!r}, which looks like send/post/pay/delete; needs the owner's explicit yes")
-            await self.act("tap", {**args, "observe": False})
+                refuse_risky(hit)
+            await self.act("tap", {**args, "observe": False, "guard": True})
             self.dirty = not self.last.get("unread")
             if s.get("expect"):
                 await self.wait(s["expect"], float(s.get("timeout", 5)))
             return None
         if op == "type":
-            args = {"text": v, "submit": bool(s.get("submit")), "clear": bool(s.get("clear")), "observe": False}
+            args = {"text": v, "submit": bool(s.get("submit")), "clear": bool(s.get("clear")), "observe": False, "guard": True}
             if s.get("into"):
                 await self.fresh()
                 if _label_hit(self.last["targets"], s["into"]) is None:
@@ -148,6 +153,7 @@ class Runner:
         for i, s in enumerate(steps):
             st = time.time()
             try:
+                self.check()
                 res = await self.step(s)
             except Exception as e:
                 out.append({"i": i, "step": s, "ok": False, "ms": round((time.time() - st) * 1000), "error": f"{type(e).__name__}: {e}"})

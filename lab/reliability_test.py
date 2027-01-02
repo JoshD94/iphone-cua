@@ -44,7 +44,7 @@ def new_gate(**kw):
 
 @contextlib.contextmanager
 def patched(obj, **kw):
-    keep = {k: getattr(obj, k) for k in kw}
+    keep = {k: getattr(obj, k, None) for k in kw}
     for k, v in kw.items():
         setattr(obj, k, v)
     try:
@@ -272,11 +272,72 @@ async def _():
     assert not b.events, f"{len(b.events)} events typed again"
 
 
-@case("HID: a dead connection is reopened when nothing had reached the phone")
+class Link:
+    def __init__(self, state="open"):
+        self._writer = None if state == "closed here" else self
+        self._reader = self
+        self.state = state
+
+    def is_closing(self):
+        return self.state == "closing"
+
+    def at_eof(self):
+        return self.state == "closed by the phone"
+
+
+@contextlib.contextmanager
+def touch_services(*plan):
+    made, plan = [], list(plan)
+
+    class Svc(Hid):
+        def __init__(self, rsd):
+            super().__init__()
+            self._service = Link()
+            made.append(self)
+
+        async def __aenter__(self):
+            if plan and plan.pop(0) == "refused":
+                raise ConnectionError("refused")
+            return self
+
+        async def __aexit__(self, *a):
+            return None
+    with patched(pmod, IndigoHIDService=Svc):
+        yield made
+
+
+@case("HID: a connection that failed to open, or is already known dead, is reopened and the press sent once")
 async def _():
-    a, b = Hid(fail_after=0), Hid()
-    await phone_with([a, b]).tap(0.5, 0.5)
-    assert [down for _, down in b.events] == [True, False]
+    ph = pmod.Phone(Config())
+    ph.rsd = object()
+    with touch_services("refused") as made:
+        await ph.tap(0.5, 0.5)
+        assert [len(m.events) for m in made] == [0, 2]
+        for state in ("closed here", "closing", "closed by the phone"):
+            old = made[-1]
+            old._service = Link(state)
+            await ph.tap(0.5, 0.5)
+            assert made[-1] is not old and len(old.events) == 2 and len(made[-1].events) == 2, state
+        n = len(made)
+        await ph.tap(0.5, 0.5)
+        assert len(made) == n, "a healthy connection was reopened"
+
+
+@case("HID: a press whose link broke after the write is reported, never pressed twice")
+async def _():
+    class Lost(Hid):
+        async def _send(self, e, down):
+            self.events.append((e, down))
+            if down:
+                raise ConnectionError("link dropped after the write")
+    for act in (lambda p: p.tap(0.5, 0.5), lambda p: p.button("home"), lambda p: p.hid_keys("a"), lambda p: p.drag(0.5, 0.8, 0.5, 0.2, 0.01)):
+        a, b = Lost(), Hid()
+        try:
+            await act(phone_with([a, b]))
+            raise AssertionError("reported as done")
+        except ConnectionError:
+            pass
+        assert sum(down for _, down in a.events) == 1 and not b.events, (a.events, b.events)
 
 
 @case("HID: a hung connect is bounded")
@@ -325,6 +386,158 @@ async def _():
     assert len(h.events) == 2
     await ph.wda.close_session()
     assert sent == ["/session/s"]
+
+
+async def refused(coro):
+    try:
+        await coro
+    except pmod.HumanNeeded:
+        return
+    raise AssertionError("went through")
+
+
+@case("Stop: a touch whose connection was still opening, or was being retried, is not sent")
+async def _():
+    for first in ("slow", "failed"):
+        live, h, opens = [True], Hid(), []
+        ph = pmod.Phone(Config())
+        ph.allowed = lambda: live[0]
+
+        async def hid():
+            opens.append(1)
+            live[0] = False
+            if first == "failed" and len(opens) == 1:
+                raise ConnectionError("open failed")
+            return h
+        ph.hid = hid
+        await refused(ph.tap(0.5, 0.5))
+        assert not h.events and len(opens) == 1, (first, h.events, len(opens))
+
+
+@case("Stop: a drag stops at the next step and lifts the finger; no drag runs longer than the cap")
+async def _():
+    live, h = [True], Hid()
+    ph = phone_with([h])
+    ph.allowed = lambda: live[0]
+    t = asyncio.create_task(ph._drag(0.5, 0.8, 0.5, 0.2, 0.6, 0.0))
+    await asyncio.sleep(0.12)
+    live[0] = False
+    n = len(h.events)
+    await refused(t)
+    assert n > 1 and [down for _, down in h.events[n:]] == [False], h.events[n:]
+    live[0] = True
+    slept, real = [], asyncio.sleep
+
+    async def quick(s, *a):
+        slept.append(s)
+        await real(0)
+    for secs in (3600, float("inf"), float("nan"), -1):
+        slept.clear()
+        with patched(pmod.asyncio, sleep=quick):
+            await ph._drag(0.5, 0.8, 0.5, 0.2, secs, secs)
+        assert 0 <= sum(slept) <= 10.01, (secs, sum(slept))
+
+
+@case("Stop: typing stops before the next key, with every key released")
+async def _():
+    live, h = [True], Hid()
+    ph = phone_with([h])
+    ph.allowed = lambda: live[0]
+    t = asyncio.create_task(ph.hid_keys("ABCDEF", hold=0.02, gap=0.02))
+    await asyncio.sleep(0.05)
+    live[0] = False
+    n = sum(down for _, down in h.events)
+    await refused(t)
+    downs = [e for e, down in h.events if down]
+    assert n and len(downs) == n and sorted(downs) == sorted(e for e, down in h.events if not down), h.events
+
+
+@case("Stop: a screenshot, app launch or runner launch still connecting does not go ahead")
+async def _():
+    live, sent = [True], []
+
+    class Svc:
+        def __init__(self, *a):
+            pass
+
+        async def __aenter__(self):
+            live[0] = False
+            return self
+
+        async def __aexit__(self, *a):
+            return None
+
+        async def get_screenshot(self):
+            sent.append("screenshot")
+            return b""
+
+        async def launch_application(self, *a, **k):
+            sent.append("launch")
+
+        async def run(self, cfg):
+            sent.append("runner")
+    ph = pmod.Phone(Config())
+    ph.rsd = object()
+    ph.allowed = lambda: live[0]
+    with patched(pmod, DvtProvider=Svc, Screenshot=Svc, AppServiceService=Svc, XCUITestService=Svc):
+        await refused(ph.screenshot())
+        live[0] = True
+        await refused(ph.launch_app("b"))
+        live[0] = False
+        await refused(ph._launch(object(), None, time.time()))
+        await asyncio.sleep(0)
+    assert not sent and ph.runner_task is None, sent
+
+
+@case("Stop: a Safari click still connecting is not run, and Safari is closed again")
+async def _():
+    from pymobiledevice3.services import webinspector
+    for stop_at in ("tunnel", "connect", "open_app", "start_session"):
+        live, log = [True], []
+
+        def at(name):
+            log.append(name)
+            if name == stop_at:
+                live[0] = False
+
+        class Svc:
+            def __init__(self, lockdown):
+                pass
+
+            async def connect(self):
+                at("connect")
+
+            async def open_app(self, *a, **k):
+                at("open_app")
+
+            async def automation_session(self, app):
+                return self
+
+            async def start_session(self):
+                at("start_session")
+
+            async def stop_session(self):
+                log.append("stop_session")
+
+            async def execute_script(self, *a):
+                log.append("click")
+                return "ok"
+
+            async def close(self):
+                log.append("closed")
+
+        async def connect():
+            at("tunnel")
+            return object()
+
+        def check():
+            if not live[0]:
+                raise pmod.HumanNeeded("ended")
+        w = webmod.Web(connect, check=check)
+        with patched(webinspector, WebinspectorService=Svc):
+            await refused(w.run({"click": "Buy"}))
+        after = log[log.index(stop_at) + 1:]
+        assert set(after) <= {"stop_session", "closed"} and w.session is None and w.svc is None, (stop_at, log)
 
 
 @case("Stop: a runner launch in progress gives up at once")
@@ -393,6 +606,45 @@ async def _():
             await g.decide(req["id"], "allow")
             await g.stop("stopped from the app", via="app")
             await g.request("b", "another", 5)
+        await end_with(go, calls)
+    assert "close" in calls and "button lock" not in calls, calls
+
+
+@case("session end: an agent revoke with no session left cleans up without locking; one that ends a session still locks")
+async def _():
+    for owner_stopped in (True, False):
+        calls = []
+        with web_gate() as g:
+            g.on_end = d._spawn_end
+
+            async def go(calls):
+                req, _ = await g.request("a", "r", 5)
+                await g.decide(req["id"], "allow")
+                if owner_stopped:
+                    await g.stop("stopped from the app", via="app")
+                    await asyncio.sleep(0.02)
+                    calls.clear()
+                await g.stop("ended by the agent", via="agent")
+            await end_with(go, calls)
+        assert "close" in calls and ("button lock" in calls) is not owner_stopped, (owner_stopped, calls)
+
+
+@case("session end: an agent revoke during the owner's Stop does not lock the phone")
+async def _():
+    calls = []
+    with web_gate() as g:
+        g.on_end = d._spawn_end
+
+        async def go(calls):
+            req, _ = await g.request("a", "r", 5)
+            await g.decide(req["id"], "allow")
+            push = asyncio.Event()
+            g._fire_apns = lambda c: (c.close(), push.wait())[1]
+            stop = asyncio.create_task(g.stop("stopped from the app", via="app"))
+            await asyncio.sleep(0)
+            await g.stop("ended by the agent", via="agent")
+            push.set()
+            await stop
         await end_with(go, calls)
     assert "close" in calls and "button lock" not in calls, calls
 
@@ -487,6 +739,134 @@ async def _():
         assert not r["ok"] and "refused" in r["steps"][0]["error"] and not acts, (tap, acts)
     last["unread"] = True
     assert (await smod.Runner(act, None, last).run([{"tap": {"id": "e2"}}]))["ok"] and len(acts) == 1
+
+
+SCREEN = {"a": {"id": "a", "label": "Send message", "type": "Button", "x": 10, "y": 300},
+          "b": {"id": "b", "label": "Message, 3 new", "type": "Button", "x": 20, "y": 400},
+          "f": {"id": "f", "label": "Post a reply", "type": "TextField", "x": 30, "y": 500}}
+
+
+@contextlib.contextmanager
+def screen(targets, tap=None):
+    taps = []
+
+    async def ok(*a, **k):
+        return None
+
+    async def tap_fast(x, y, expect=None):
+        taps.append((x, y))
+        return (tap(len(taps)) if tap else None) or {"why": "nav"}
+
+    async def tap_pt(x, y):
+        taps.append((x, y))
+
+    async def snapshot():
+        return "x"
+    keep = dict(d.last)
+    d.last.update(targets=targets, rows=[], src=None, quiet=False, text="x", unread=False, scrolled=False, size=None)
+    with web_gate() as g, patched(d, ensure_ready=ok, calm=ok, tap_fast=tap_fast, snapshot=snapshot, snapshot_quiet=ok), \
+            patched(d.phone, tap_pt=tap_pt), patched(d.cfg, fast=True):
+        g.session = {"rid": "A", "agent": "A", "reason": "", "until": time.time() + 60, "started": 1, "rule": None}
+        try:
+            yield taps
+        finally:
+            d.last.clear()
+            d.last.update(keep)
+
+
+async def script_tap(tap):
+    r = await d.run_script([{"tap": tap}], False)
+    return "ok" if r["ok"] else r["steps"][-1]["error"]
+
+
+@case("script: the send/pay/delete refusal covers the target the tap really lands on")
+async def _():
+    for tap in ({"id": "gone", "label": "message"}, {"label": "message", "via": "quiet"}, {"id": "gone", "label": "message", "via": "quiet"}):
+        with screen(dict(SCREEN)) as taps:
+            got = await script_tap(tap)
+        assert "refused" in got and not taps, (tap, got, taps)
+    with screen(dict(SCREEN)) as taps:
+        assert await script_tap({"id": "b"}) == "ok" and taps == [(20, 400)], taps
+        await d.act("tap", {"label": "Send message", "observe": False})
+        assert taps[1:] == [(10, 300)], "a direct tap the agent names itself is still allowed"
+        try:
+            d.resolve({"text": "hi", "label": "Send message", "guard": True}, d.TEXT_TYPES)
+            raise AssertionError("typed into a send button")
+        except smod.ScriptError:
+            pass
+        assert d.resolve({"text": "hi", "label": "post a", "guard": True}, d.TEXT_TYPES) == (30, 500)
+
+
+@case("script: the refusal is checked again after a scroll, a moved target and a repeat tap")
+async def _():
+    safe = {"b": {"id": "b", "label": "Message, 3 new", "type": "Button", "x": 20, "y": 820}}
+    risky = {"a": {"id": "a", "label": "Send message", "type": "Button", "x": 10, "y": 300}}
+
+    async def scrolled(label, *a, **k):
+        d.last.update(targets=risky, scrolled=True)
+        return 10, 300
+    with screen(dict(safe)) as taps, patched(d, reveal=scrolled):
+        got = await script_tap("message")
+        assert "refused" in got and not taps, (got, taps)
+
+    def moved(n):
+        d.last["targets"] = risky
+        raise KeyError("the screen moved")
+    with screen({"b": {**safe["b"], "y": 400}}, moved) as taps:
+        got = await script_tap("message")
+        assert "refused" in got and taps == [(20, 400)], (got, taps)
+
+    async def near(label, *a, **k):
+        d.last["scrolled"] = True
+        return 20, 820
+
+    def unchanged(n):
+        d.last["targets"] = risky
+        return {"why": "same"}
+    with screen(dict(safe), unchanged) as taps, patched(d, reveal=near):
+        got = await script_tap("message")
+        assert "refused" in got and taps == [(20, 820)], (got, taps)
+
+
+@case("session: a script or queued action from an ended session never runs inside the next one")
+async def _():
+    def start(name):
+        d.gate.session = {"rid": name, "agent": name, "reason": "", "until": time.time() + 60, "started": time.time(), "rule": None}
+
+    async def post(c, op, args):
+        return await c.post("/act", json={"op": op, "args": args})
+    web = []
+
+    async def close():
+        web.append("closed")
+    with screen(dict(SCREEN)) as taps, patched(d.web, close=close):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=d.app, client=("127.0.0.1", 5000)), base_url="http://127.0.0.1") as c:
+            old = asyncio.create_task(post(c, "script", {"steps": [{"sleep": 0.15}, {"tap": {"id": "b"}}], "final_snapshot": False}))
+            await asyncio.sleep(0.05)
+            queued = asyncio.create_task(post(c, "tap", {"id": "b", "observe": False}))
+            await asyncio.sleep(0.03)
+            start("B")
+            r, q = (await old).json(), await queued
+            assert not taps and not r["result"]["ok"] and r["result"]["failed_at"] == 1 and q.status_code == 403, (taps, r, q.text)
+            assert (await post(c, "tap", {"id": "b", "observe": False})).json()["ok"] and taps == [(20, 400)], taps
+
+            async def run(step):
+                start("C")
+                return "ok"
+            with patched(d.web, run=run):
+                await post(c, "web", {"click": "x"})
+            assert web == ["closed"], web
+
+        async def stale():
+            d.bound_session.set(d.session_key())
+            start("D")
+            for make in (lambda: d.phone.tap(0.5, 0.5), lambda: d.phone.screenshot(), lambda: d.phone.launch_app("b")):
+                await refused(make())
+            return True
+        assert await asyncio.create_task(stale()) and d.session_live()
+        with patched(d.cfg, require_consent=False):
+            d.bound_session.set(("dev",))
+            d.phone.check_session()
 
 
 class Tun:
@@ -617,6 +997,81 @@ async def _():
     with patched(pmod, DeviceInfoService=Info), patched(pmod, READ_TIMEOUT_S=0.05):
         assert await ph.is_locked() is True and ph.lock_read_direct is False
         assert await ph.backlight() is None
+
+
+class Lockdown:
+    def __init__(self, *answers):
+        self.answers = list(answers)
+        self.queue = asyncio.Queue()
+        self.closed = 0
+
+    async def get_value(self, domain=None, key=None):
+        delay, value = self.answers.pop(0)
+        asyncio.get_running_loop().call_later(delay, self.queue.put_nowait, value)
+        return await self.queue.get()
+
+    async def close(self):
+        self.closed += 1
+
+
+@case("phone state: a late reply to an abandoned read is never taken as the answer to the next one")
+async def _():
+    async def state():
+        return "locked", []
+
+    async def record(*a):
+        return None
+    for transport in ("lan", "rp"):
+        shared = Lockdown((0.1, False), (0, True), (0, True))
+        own = [Lockdown((0, True), (0.1, False), (0, True)), Lockdown((0, True), (0, {"ExternalConnected": True}))]
+        made = []
+
+        async def reader(*a, **k):
+            made.append(own[len(made)])
+            return made[-1]
+
+        async def service(name):
+            return object()
+        shared.start_lockdown_service = service
+        ph = pmod.Phone(Config(transport=transport, lan_host="x"))
+        ph.transport, ph.screen_state = transport, state
+        ph.rsd = ph.lockdown = shared
+        with patched(pmod, create_using_tcp=reader, create_using_remote=reader, get_preferred_pair_record=record, READ_TIMEOUT_S=0.05):
+            got = []
+            for _ in range(4):
+                got.append((await ph.is_locked(), ph.lock_read_direct))
+                await asyncio.sleep(0.07)
+            assert got == [(True, False), (True, True), (True, False), (True, True)], (transport, got)
+            assert made == own and [o.closed for o in own] == [1, 0] and not shared.closed, (transport, made)
+            if transport == "rp":
+                assert await ph.charging() is True
+            ph.rsd = None
+            await ph.close()
+            await asyncio.sleep(0.01)
+            assert own[1].closed == 1, transport
+
+
+@case("phone state: a cancelled charging check does not leave its reply for the lock check")
+async def _():
+    shared, own = Lockdown((0.03, {"ExternalConnected": True}), (0, True)), Lockdown((0, False))
+
+    async def reader(*a, **k):
+        return own
+
+    async def service(name):
+        return object()
+    shared.start_lockdown_service = service
+    ph = pmod.Phone(Config(transport="rp"))
+    ph.transport, ph.rsd = "rp", shared
+    with patched(pmod, create_using_remote=reader):
+        t = asyncio.create_task(ph.charging())
+        waiting = asyncio.create_task(ph.charging())
+        await asyncio.sleep(0.01)
+        waiting.cancel()
+        t.cancel()
+        await asyncio.wait({t, waiting})
+        await asyncio.sleep(0.04)
+        assert await ph.is_locked() is False and ph.lock_read_direct
 
 
 def wda_with(answer):

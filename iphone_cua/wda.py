@@ -15,6 +15,13 @@ class WdaTimeout(WdaError):
     pass
 
 
+MAX_GESTURE_S = 5.0
+
+
+def gesture_secs(v):
+    return max(0.0, min(MAX_GESTURE_S, float(v)))
+
+
 READS = ("/session", "/appium/settings", "/elements", "/wda/apps/state")
 
 
@@ -179,6 +186,7 @@ class Wda:
         return None
 
     async def swipe_w3c(self, x1, y1, x2, y2, secs=0.25):
+        secs = gesture_secs(secs)
         acts = [{"type": "pointerMove", "duration": 0, "x": x1, "y": y1}, {"type": "pointerDown", "button": 0},
                 {"type": "pointerMove", "duration": int(secs * 1000), "x": x2, "y": y2},
                 {"type": "pause", "duration": 150}, {"type": "pointerUp", "button": 0}]
@@ -198,11 +206,11 @@ class Wda:
         return await self._req("POST", "/wda/doubleTap", {"x": x, "y": y})
 
     async def long_press(self, x, y, secs=1.0):
-        return await self._req("POST", "/wda/touchAndHold", {"x": x, "y": y, "duration": secs})
+        return await self._req("POST", "/wda/touchAndHold", {"x": x, "y": y, "duration": gesture_secs(secs)})
 
     async def drag(self, x1, y1, x2, y2, secs=0.3):
         return await self._req("POST", "/wda/dragfromtoforduration",
-                               {"fromX": x1, "fromY": y1, "toX": x2, "toY": y2, "duration": secs})
+                               {"fromX": x1, "fromY": y1, "toX": x2, "toY": y2, "duration": gesture_secs(secs)})
 
     async def active_element(self):
         try:

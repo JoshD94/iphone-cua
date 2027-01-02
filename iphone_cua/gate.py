@@ -457,9 +457,9 @@ class Gate:
     async def stop(self, why="stopped", via="app"):
         s = self.session
         self.session = None
-        self.ended_via = via
         self._notify()
         if s:
+            self.ended_via = via
             self.event(why, self.requests.get(s["rid"]) or {"id": s["rid"], "agent": s["agent"], "reason": s["reason"]}, via=via)
             c1 = self._fire_apns(self._send_token("activity_token", {"aps": {
                 "timestamp": int(time.time()), "event": "end", "dismissal-date": int(time.time()),
