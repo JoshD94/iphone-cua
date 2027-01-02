@@ -30,6 +30,8 @@ echo "== pairing keeps its host ID, web close frees the phone (offline)"
 $PY -m lab.pair_test | tail -1
 echo "== no log streams, HID always released, one guarded passcode entry (offline)"
 $PY -m lab.safety_test | tail -1
+echo "== races, hangs, reconnects, no repeated actions, nothing after Stop (offline)"
+$PY -m lab.reliability_test 2>/dev/null | grep -v '^PASS'
 echo "== event-driven idle server and expiry watch (offline)"
 $PY -m lab.idle_test | tail -1
 if [[ "$1" == "--app" ]]; then

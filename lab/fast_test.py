@@ -57,6 +57,7 @@ class Fake:
 
 async def main():
     f = Fake()
+    d.phone.allowed = lambda: True
     d.phone.wda.cua = f.cua
     d.phone.wda.has_cua = True
     d.phone.smart_tap = f.tap
@@ -403,8 +404,8 @@ async def main():
         class ActReq:
             client = type("Cli", (), {"host": "127.0.0.1"})()
 
-            async def json(self):
-                return {"op": "snapshot", "args": {}}
+            async def body(self):
+                return json.dumps({"op": "snapshot", "args": {}}).encode()
 
         act_task = asyncio.create_task(d.api_act(ActReq()))
         await asyncio.sleep(0.02)

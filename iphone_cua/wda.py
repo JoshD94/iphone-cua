@@ -11,6 +11,13 @@ class WdaError(Exception):
     pass
 
 
+class WdaTimeout(WdaError):
+    pass
+
+
+READS = ("/session", "/appium/settings", "/elements", "/wda/apps/state")
+
+
 class Wda:
     def __init__(self, cfg):
         self.cfg = cfg
@@ -20,6 +27,8 @@ class Wda:
         self.last = {}
         self.ok_at = 0.0
         self.has_cua = None
+        self.moves = 0
+        self.check = lambda: None
 
     async def ping(self):
         async with prof.span("ping"):
@@ -71,36 +80,48 @@ class Wda:
         self.base = None
         return False
 
-    async def _req(self, method, path, body=None, session=True, raw=False, timeout=30):
+    async def _req(self, method, path, body=None, session=True, raw=False, timeout=30, renewed=False):
         if not self.base and not await self.ping():
             raise WdaError("runner not reachable")
         if session and not self.sid:
             await self.new_session()
+        self.check()
         url = f"{self.base}/session/{self.sid}{path}" if session else f"{self.base}{path}"
         t0 = time.time()
+        acts = method == "POST" and path not in READS and not (path == "/cua" and (body or {}).get("do") == "look")
+        self.moves += acts
         try:
             r = await self.client.request(method, url, json=body, timeout=timeout)
-        except (httpx.ConnectError, httpx.ConnectTimeout, httpx.RemoteProtocolError, httpx.ReadError) as e:
+        except (httpx.NetworkError, httpx.ConnectTimeout, httpx.RemoteProtocolError) as e:
+            if isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout)):
+                self.moves -= acts
             self.base = None
             self.ok_at = 0.0
             raise WdaError(f"runner not reachable ({type(e).__name__})") from e
+        except httpx.TimeoutException as e:
+            self.ok_at = 0.0
+            raise WdaTimeout(f"the runner did not answer {path.split('?')[0]} in {timeout} s; take a snapshot before trying again") from e
         finally:
             prof.add("wda", time.time() - t0)
         self.ok_at = time.time()
         self.last = {"path": path, "ms": round((time.time() - t0) * 1000), "bytes": len(r.content)}
-        if r.status_code == 404 and session and b"invalid session" in r.content.lower():
+        if r.status_code == 404 and session and not renewed and b"invalid session" in r.content.lower():
             self.sid = None
-            return await self._req(method, path, body, session, raw, timeout)
+            return await self._req(method, path, body, session, raw, timeout, renewed=True)
         if r.status_code >= 400:
             raise WdaError(f"{method} {path} -> {r.status_code}: {r.text[:300]}")
         return r if raw else r.json().get("value")
 
     async def new_session(self):
-        r = await self.client.post(f"{self.base}/session", json={"capabilities": {"alwaysMatch": {"shouldWaitForQuiescence": False}}})
-        v = r.json()
-        self.sid = v.get("sessionId") or v["value"]["sessionId"]
-        await self.settings({"snapshotMaxDepth": 28, "customSnapshotTimeout": 3, "waitForIdleTimeout": 0,
-                             "animationCoolOffTimeout": 0, "shouldUseCompactResponses": True})
+        r = await self._req("POST", "/session", {"capabilities": {"alwaysMatch": {"shouldWaitForQuiescence": False}}}, session=False, raw=True)
+        try:
+            v = r.json()
+            self.sid = v.get("sessionId") or v["value"]["sessionId"]
+        except (ValueError, KeyError, TypeError, AttributeError) as e:
+            raise WdaError(f"the runner gave no session: {r.text[:200]}") from e
+        await self._req("POST", "/appium/settings", {"settings": {
+            "snapshotMaxDepth": 28, "customSnapshotTimeout": 3, "waitForIdleTimeout": 0,
+            "animationCoolOffTimeout": 0, "shouldUseCompactResponses": True}}, renewed=True)
         return self.sid
 
     async def close_session(self):
@@ -118,7 +139,7 @@ class Wda:
         path = f"/source?format=xml&excluded_attributes={excluded}"
         try:
             return await self._req("GET", path, timeout=12)
-        except httpx.TimeoutException:
+        except WdaTimeout:
             return await self._req("GET", path, timeout=20)
 
     async def source_json(self):
@@ -310,4 +331,4 @@ class MjpegStream:
                 await asyncio.wait_for(self.ev.wait(), rem)
             except asyncio.TimeoutError:
                 break
-        return self.frame, self.seq
+        return (self.frame if self.seq >= want else None), self.seq

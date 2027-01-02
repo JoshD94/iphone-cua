@@ -79,6 +79,9 @@ class Runner:
                 targets = await self.fresh()
                 if _label_hit(targets, label) is None:
                     await self.wait(label, float(s.get("timeout", 3)))
+            for hit in (self.last["targets"].get(args.get("id")), _label_hit(self.last["targets"], label) if label else None):
+                if hit and risky(hit.get("label")):
+                    raise ScriptError(f"refused: this tap lands on {hit['label']!r}, which looks like send/post/pay/delete; needs the owner's explicit yes")
             await self.act("tap", {**args, "observe": False})
             self.dirty = not self.last.get("unread")
             if s.get("expect"):
@@ -158,7 +161,10 @@ class Runner:
             if res is not None:
                 rec["result"] = res
             out.append(rec)
-        screen = None
+        end = {"screen": None}
         if final_snapshot:
-            screen = self.last.get("text") if not self.dirty else await self.snapshot()
-        return {"ok": True, "steps": out, "ms": round((time.time() - t0) * 1000), "screen": screen}
+            try:
+                end["screen"] = self.last.get("text") if not self.dirty else await self.snapshot()
+            except Exception as e:
+                end["screen_error"] = f"every step ran, but the last look failed ({type(e).__name__}: {e}); take a snapshot, do not run the script again"
+        return {"ok": True, "steps": out, "ms": round((time.time() - t0) * 1000), **end}

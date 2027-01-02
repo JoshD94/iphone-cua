@@ -414,7 +414,6 @@ async def daemon_cases():
     ph.is_locked = lambda: rec("is_locked", locked["v"])
     d.web.close = lambda: rec("web_close")
     d.pmap.flush = lambda force=False: rec("flush")
-    d.gate.log = [{"event": "ended by the agent", "via": "agent"}]
     await d._end_session()
     check("agent end: runner stopped, phone locked, tunnel closed", calls[-3:] == ["is_locked", "button lock", "close"] and "stop_runner" in calls)
     calls.clear()
@@ -423,8 +422,7 @@ async def daemon_cases():
     check("agent end on an already locked phone presses nothing (no screen wake)", "button lock" not in calls and calls[-1] == "close")
     calls.clear()
     locked["v"] = False
-    d.gate.log = [{"event": "stopped from the app", "via": "app"}]
-    await d._end_session()
+    await d._end_session("app")
     check("The owner stops from the phone: no lock press under the owner's hand", "button lock" not in calls and calls[-1] == "close")
     check("session end leaves no passcode or prompt budget",
           ph.passcode_left == 0 and ph.prompt_left == 0 and d.keepalive["session"] is None)

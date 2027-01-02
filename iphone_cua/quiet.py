@@ -13,6 +13,7 @@ from .config import ROOT, STATE
 OCR_BIN = STATE / "ocr"
 OCR_SRC = ROOT / "tools" / "ocr.swift"
 STATUS_BAR_PT = 54
+OCR_TIMEOUT_S = 20.0
 
 
 def ensure_ocr():
@@ -48,21 +49,22 @@ async def ocr(png, fast=False):
             p = _ocr_procs.get(key)
             if p is None or p.returncode is not None:
                 p = await asyncio.create_subprocess_exec(
-                    *cmd, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE)
+                    *cmd, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, limit=16 * 1024 * 1024)
                 _ocr_procs[key] = p
             try:
                 p.stdin.write(struct.pack(">I", len(png)) + png)
-                await p.stdin.drain()
-                out = await p.stdout.readline()
+                async with asyncio.timeout(OCR_TIMEOUT_S):
+                    await p.stdin.drain()
+                    out = await p.stdout.readline()
                 if not out:
                     raise EOFError("ocr server closed")
                 prof.add("ocr", time.perf_counter() - t0)
                 return json.loads(out)
-            except Exception:
+            except BaseException as e:
                 _ocr_procs.pop(key, None)
                 with contextlib.suppress(Exception):
-                    p.terminate()
-                if attempt:
+                    p.kill()
+                if attempt or isinstance(e, TimeoutError) or not isinstance(e, Exception):
                     raise
 
 

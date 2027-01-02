@@ -4,10 +4,12 @@ import contextlib
 import base64
 import hashlib
 import hmac
+import html
 import io
 import ipaddress
 import json
 import logging
+import math
 import os
 import time
 
@@ -37,7 +39,7 @@ phone = Phone(cfg)
 directory = Directory()
 gate = Gate(on_end=lambda: _spawn_end(), power=lambda: phone.charging(), on_start=lambda: _spawn_start(), is_idle=lambda: _phone_idle())
 pmap = phonemap.PhoneMap()
-web = Web(phone.connect, release=phone.kill_bundle)
+web = Web(phone.connect, release=phone.kill_bundle, check=lambda: phone.check_session())
 app_versions = {}
 ax_ms_by_app = {}
 metrics = collections.deque(maxlen=200)
@@ -54,7 +56,7 @@ prewarm = {"task": None}
 
 
 async def _spawn_end():
-    asyncio.create_task(_end_session())
+    asyncio.create_task(_end_session(gate.ended_via))
 
 
 LOCKED_LIT = "iPhone is locked but its screen is"
@@ -234,9 +236,11 @@ async def keepalive_loop():
             await phone.close_screenshot()
         if cfg.runner_idle_s and phone.wda.base is not None and not act_lock.locked() \
                 and time.time() - keepalive["runner_used"] > cfg.runner_idle_s:
-            log.info("runner idle %ds; stopping it", cfg.runner_idle_s)
-            with contextlib.suppress(Exception):
-                await phone.stop_runner()
+            async with act_lock:
+                if phone.wda.base is not None and time.time() - keepalive["runner_used"] > cfg.runner_idle_s:
+                    log.info("runner idle %ds; stopping it", cfg.runner_idle_s)
+                    with contextlib.suppress(Exception):
+                        await phone.stop_runner()
         if not consent_active() or time.time() - keepalive["last_act"] > cfg.keepalive_idle_s:
             awake(False)
         if (not consent_active() and not act_lock.locked() and phone.wda.base is None
@@ -1495,17 +1499,48 @@ VALID_OPS = frozenset((
 ))
 
 
+REPEATABLE = frozenset(("open", "home", "snapshot", "read", "find", "tree", "items", "screenshot", "runner_start", "terminate"))
+
+
+def touches():
+    return phone.moves + phone.wda.moves
+
+
+async def json_body(request: Request):
+    raw = await request.body()
+    try:
+        body = json.loads(raw) if raw else {}
+    except ValueError:
+        return None
+    return body if isinstance(body, dict) else None
+
+
+def finite(v):
+    v = float(v)
+    if not math.isfinite(v):
+        raise ValueError("not a finite number")
+    return v
+
+
+def bad_request(why):
+    return JSONResponse({"ok": False, "error": why}, 400)
+
+
 async def api_act(request: Request):
     if not is_agent(request):
         return JSONResponse({"error": "forbidden"}, 403)
-    body = await request.json()
+    body = await json_body(request)
+    if body is None:
+        return bad_request("the body must be a JSON object")
     op = body.get("op")
     args = body.get("args") or {}
-    if op not in VALID_OPS:
+    if not isinstance(args, dict):
+        return bad_request("args must be a JSON object")
+    if not isinstance(op, str) or op not in VALID_OPS:
         return JSONResponse({"ok": False, "error": f"unknown op {op!r}"}, 400)
     if op not in ("status", "automation_ui") and not consent_active():
         if gate.mode == "always":
-            req, push = await gate.request(body.get("agent") or "agent", body.get("reason") or f"auto:{op}", cfg.consent_minutes_default)
+            req, push = await gate.request(str(body.get("agent") or "agent"), str(body.get("reason") or f"auto:{op}"), cfg.consent_minutes_default)
             if req["status"] == "busy":
                 return busy_reply(push.get("why"))
         else:
@@ -1519,11 +1554,14 @@ async def api_act(request: Request):
             async with act_lock:
                 if op not in ("status", "automation_ui") and not consent_active():
                     return JSONResponse({"error": "no consent", "hint": "call request_session and ask the owner to tap Allow on the phone"}, 403)
+                touched = touches()
                 try:
                     out = await act(op, args)
                 except WdaError as e:
                     if "not reachable" not in str(e) or op in ("type", "do"):
                         raise
+                    if op not in REPEATABLE and touches() != touched:
+                        raise WdaError(f"{e}; part of this {op} may have reached the phone, so it was not repeated. Take a snapshot first") from e
                     log.info("runner went away mid-call; restarting and retrying %s", op)
                     out = await act(op, args)
         ps = prof.summary(pr)
@@ -1533,7 +1571,7 @@ async def api_act(request: Request):
         return JSONResponse({"ok": False, "error": f"needs the owner: {e}"}, 409)
     except Exception as e:
         log.exception("act failed")
-        if "dial plane is closed" in str(e):
+        if "dial plane is closed" in str(e) and phone.tunnel_gone():
             await phone.reset_tunnel(str(e))
         return JSONResponse({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
 
@@ -1541,14 +1579,22 @@ async def api_act(request: Request):
 async def api_request_session(request: Request):
     if not is_agent(request):
         return JSONResponse({"error": "forbidden"}, 403)
-    body = await request.json() if await request.body() else {}
-    minutes = int(body.get("minutes", cfg.consent_minutes_default))
-    req, push = await gate.request(body.get("agent", "agent"), body.get("reason", ""), minutes, body.get("propose_at"))
+    body = await json_body(request)
+    if body is None:
+        return bad_request("the body must be a JSON object")
+    try:
+        minutes = int(finite(body.get("minutes", cfg.consent_minutes_default)))
+        at = None if body.get("propose_at") is None else finite(body["propose_at"])
+    except (TypeError, ValueError):
+        return bad_request("minutes and propose_at must be numbers")
+    req, push = await gate.request(str(body.get("agent") or "agent"), str(body.get("reason") or ""), minutes, at)
     url = f"http://{cfg.consent_host}:{cfg.daemon_port}/consent"
     if req["status"] == "busy":
         return busy_reply(push.get("why"), req["id"])
     if consent_active():
         return JSONResponse({"ok": True, "state": "active", "rid": req["id"], "until": gate.session["until"] if gate.session else None})
+    if req["status"] in ("denied", "cancelled", "expired"):
+        return JSONResponse({"ok": False, "state": req["status"], "rid": req["id"]})
     if req["status"] == "proposed":
         return JSONResponse({"ok": True, "state": "proposed", "rid": req["id"], "start": req["start"], "notified": bool(push.get("sent")),
                              "message": "The owner can accept, decline or start now; wait with iphone_wait_for_consent(rid, follow=True)."})
@@ -1561,7 +1607,10 @@ async def api_request_session(request: Request):
 async def api_wait_consent(request: Request):
     if not is_agent(request):
         return JSONResponse({"error": "forbidden"}, 403)
-    secs = min(float(request.query_params.get("secs", 60)), 600)
+    try:
+        secs = min(finite(request.query_params.get("secs", 60)), 600)
+    except ValueError:
+        return bad_request("secs must be a number")
     rid = request.query_params.get("rid")
     follow = request.query_params.get("follow") in ("1", "true")
     end = time.monotonic() + secs
@@ -1663,7 +1712,7 @@ async def consent_page(request: Request):
     state = (f"Active until {time.strftime('%I:%M %p', time.localtime(gate.session['until']))}" if gate.active()
              else ("An agent is asking for access." if p else "No request pending."))
     reason = f"{p.get('agent', '')}: {p.get('reason', '')}" if p else ""
-    return HTMLResponse(PAGE.replace("{state}", state).replace("{reason}", reason).replace("{nonce}", p.get("id", "")))
+    return HTMLResponse(PAGE.replace("{state}", state).replace("{nonce}", p.get("id", "")).replace("{reason}", html.escape(reason)))
 
 
 async def consent_allow(request: Request):
@@ -1685,7 +1734,7 @@ async def consent_revoke(request: Request):
     return HTMLResponse("<meta name=viewport content='width=device-width'><h2>Agent stopped</h2><a href=/consent>back</a>")
 
 
-async def _end_session():
+async def _end_session(via="agent"):
     t = prewarm["task"]
     if t and not t.done():
         t.cancel()
@@ -1693,7 +1742,6 @@ async def _end_session():
             await t
     prewarm["task"] = None
     awake(False)
-    by_owner = bool(gate.log) and gate.log[-1].get("via") in ("app", "web")
     with contextlib.suppress(Exception):
         await web.close()
     with contextlib.suppress(Exception):
@@ -1701,12 +1749,15 @@ async def _end_session():
     with contextlib.suppress(Exception):
         await pmap.flush(force=True)
     async with act_lock:
+        if gate.active():
+            log.info("a new session started before the cleanup; leaving it alone")
+            return
         if phone.rsd is not None:
             try:
                 await phone.stop_runner()
             except Exception:
                 log.exception("runner stop failed")
-            if not by_owner:
+            if via not in ("app", "web"):
                 with contextlib.suppress(Exception):
                     if not await phone.is_locked():
                         await phone.button("lock")
@@ -1824,14 +1875,20 @@ app = Starlette(routes=[
 ], lifespan=lifespan)
 
 
+GRACEFUL_STOP_S = 5
+
+
+def server_config(host, port):
+    return uvicorn.Config(app, host=host, port=port, log_level="warning", date_header=False, timeout_graceful_shutdown=GRACEFUL_STOP_S)
+
+
 def main():
     import faulthandler
     import signal
     faulthandler.register(signal.SIGUSR1, all_threads=True)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("pymobiledevice3").setLevel(logging.WARNING)
-    config = uvicorn.Config(app, host=cfg.daemon_host, port=cfg.daemon_port, log_level="warning", date_header=False)
-    server = IdleServer(config)
+    server = IdleServer(server_config(cfg.daemon_host, cfg.daemon_port))
     try:
         server.run()
     except KeyboardInterrupt:

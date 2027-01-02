@@ -4,6 +4,8 @@ import time
 
 log = logging.getLogger("iphone_cua.web")
 SAFARI = "com.apple.mobilesafari"
+START_TIMEOUT_S = 45.0
+CALL_TIMEOUT_S = 60.0
 
 JS_SNAPSHOT = r"""
 const max = arguments[0] || 80;
@@ -80,24 +82,31 @@ JS_TEXT_PRESENT = "return document.body.innerText.toLowerCase().includes(argumen
 
 
 class Web:
-    def __init__(self, connect, release=None):
+    def __init__(self, connect, release=None, check=None):
         self.connect = connect
+        self.check = check or (lambda: None)
         self.release = release
         self.svc = None
         self.session = None
         self.timings = {}
 
     async def ensure(self):
+        self.check()
         if self.session is not None:
             return self.session
         from pymobiledevice3.services.webinspector import WebinspectorService
         t0 = time.time()
         rsd = await self.connect()
-        self.svc = WebinspectorService(lockdown=rsd)
-        await self.svc.connect()
-        app = await self.svc.open_app(SAFARI, timeout=8)
-        self.session = await self.svc.automation_session(app)
-        await self.session.start_session()
+        try:
+            async with asyncio.timeout(START_TIMEOUT_S):
+                self.svc = WebinspectorService(lockdown=rsd)
+                await self.svc.connect()
+                app = await self.svc.open_app(SAFARI, timeout=8)
+                self.session = await self.svc.automation_session(app)
+                await self.session.start_session()
+        except BaseException:
+            await self.close()
+            raise
         self.timings["session_start_s"] = round(time.time() - t0, 2)
         return self.session
 
@@ -116,18 +125,19 @@ class Web:
                     log.info("safari release: %r", e)
         if svc is not None:
             try:
-                await svc.close()
+                await asyncio.wait_for(svc.close(), 5)
             except Exception:
                 pass
 
     async def js(self, script, *args):
         s = await self.ensure()
-        return await s.execute_script(script, list(args))
+        return await asyncio.wait_for(s.execute_script(script, list(args)), CALL_TIMEOUT_S)
 
     async def goto(self, url):
         s = await self.ensure()
-        await s.navigate_broswing_context(url)
-        await s.wait_for_navigation_to_complete()
+        async with asyncio.timeout(CALL_TIMEOUT_S):
+            await s.navigate_broswing_context(url)
+            await s.wait_for_navigation_to_complete()
         return await self.snapshot()
 
     async def snapshot(self, max_items=80):
@@ -179,8 +189,9 @@ class Web:
             return await self.snapshot(int(step.get("max", 80)))
         if "back" in step:
             s = await self.ensure()
-            await s.go_back_in_browsing_context()
-            await s.wait_for_navigation_to_complete()
+            async with asyncio.timeout(CALL_TIMEOUT_S):
+                await s.go_back_in_browsing_context()
+                await s.wait_for_navigation_to_complete()
             return None
         if "close" in step:
             await self.close()
