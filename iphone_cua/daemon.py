@@ -57,6 +57,7 @@ async def _spawn_end():
     asyncio.create_task(_end_session())
 
 
+LOCKED_LIT = "iPhone is locked but its screen is"
 UNREACHABLE = "iPhone not reachable or pairing rejected; run scripts/pair"
 
 
@@ -64,6 +65,10 @@ def busy_reply(why, rid=None):
     extra = {"rid": rid} if rid else {}
     if why == UNREACHABLE:
         return JSONResponse({"ok": False, "state": "unreachable", **extra, "error": why}, 503)
+    if (why or "").startswith(LOCKED_LIT):
+        return JSONResponse({"ok": False, "state": "owner_in_use", "locked": True, **extra,
+                             "error": f"{why}; a call, navigation, StandBy or a notification can light it. Nothing was touched. "
+                                      "Check again later in the background; do not ask the owner to lock the phone, it is already locked."}, 409)
     return JSONResponse({"ok": False, "state": "owner_in_use", **extra,
                          "error": f"needs the owner: {why}; do not use Phone CUA while the owner is using the iPhone. "
                                   "Stop and wait until the phone is locked with screen off or ask the owner."}, 409)
@@ -84,6 +89,9 @@ async def _phone_idle():
                 return False, UNREACHABLE
             bl = await asyncio.wait_for(phone.backlight(), 15)
             if bl != "off":
+                with contextlib.suppress(Exception):
+                    if bl and await asyncio.wait_for(phone.read_lock_value(), 10) is True:
+                        return False, f"{LOCKED_LIT} {bl} (may be in use)"
                 return False, f"iPhone screen is {bl or 'state unknown'} (owner in use)"
             locked = await asyncio.wait_for(phone.is_locked(), 10)
             if not locked:

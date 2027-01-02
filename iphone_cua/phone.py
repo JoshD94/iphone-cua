@@ -253,20 +253,23 @@ class Phone:
         if not self.allowed():
             raise HumanNeeded("the session ended; no passcode digit is typed")
 
+    async def read_lock_value(self):
+        if self.rsd is None and self.cfg.transport != "usb":
+            await self.connect()
+        if self.transport == "rp" and self.rsd is not None:
+            return await self.rsd.get_value(key="PasswordProtected")
+        if self.lockdown is None or self.transport == "usb":
+            ld = await create_using_usbmux(serial=self.cfg.udid)
+            try:
+                return await ld.get_value(key="PasswordProtected")
+            finally:
+                await ld.close()
+        return await self.lockdown.get_value(key="PasswordProtected")
+
     async def _is_locked(self):
         self.lock_read_direct = False
         try:
-            if self.rsd is None and self.cfg.transport != "usb":
-                await self.connect()
-            if self.transport == "rp" and self.rsd is not None:
-                return self._locked_from(await self.rsd.get_value(key="PasswordProtected"))
-            if self.lockdown is None or self.transport == "usb":
-                ld = await create_using_usbmux(serial=self.cfg.udid)
-                try:
-                    return self._locked_from(await ld.get_value(key="PasswordProtected"))
-                finally:
-                    await ld.close()
-            return self._locked_from(await self.lockdown.get_value(key="PasswordProtected"))
+            return self._locked_from(await self.read_lock_value())
         except Exception:
             state, _ = await self.screen_state()
             return state != "unlocked"
