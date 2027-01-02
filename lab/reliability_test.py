@@ -1074,9 +1074,9 @@ async def _():
     ph.runner_task = asyncio.create_task(Stubborn().run(None))
     await asyncio.sleep(0)
     with patched(pmod, RUNNER_STOP_S=0.05):
-        t0 = time.monotonic()
+        took = clock.stopwatch()
         await ph.stop_runner()
-        assert time.monotonic() - t0 < 1 and ph.runner_task is None
+        assert took() < 1 and ph.runner_task is None
 
 
 @case("runner: cancelling a stop is honoured")

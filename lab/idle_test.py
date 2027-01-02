@@ -41,16 +41,16 @@ async def test_idle_server():
     srv = daemon.IdleServer(cfg)
     loop_task = asyncio.create_task(srv.main_loop())
     await asyncio.sleep(0.02)
-    t0 = time.monotonic()
+    took = clock.stopwatch()
     srv.handle_exit(signal.SIGTERM, None)
     await asyncio.wait_for(loop_task, 0.5)
-    dt_ms = (time.monotonic() - t0) * 1000
+    dt_ms = took() * 1000
     check("IdleServer main_loop wakes on handle_exit in <100ms", dt_ms < 100.0, f"{dt_ms:.1f}ms")
 
     srv2 = daemon.IdleServer(cfg)
     loop_task2 = asyncio.create_task(srv2.main_loop())
     await asyncio.sleep(0.02)
-    t0 = time.monotonic()
+    took = clock.stopwatch()
 
     def flip():
         srv2.should_exit = True
@@ -59,7 +59,7 @@ async def test_idle_server():
     th.start()
     th.join()
     await asyncio.wait_for(loop_task2, 0.5)
-    dt_ms2 = (time.monotonic() - t0) * 1000
+    dt_ms2 = took() * 1000
     check("IdleServer main_loop wakes on cross-thread should_exit in <100ms", dt_ms2 < 100.0, f"{dt_ms2:.1f}ms")
 
     port = free_port()
@@ -75,10 +75,10 @@ async def test_idle_server():
     async with httpx.AsyncClient() as client:
         r = await client.get(f"http://127.0.0.1:{port}/status")
     check("IdleServer serves /status without Date header", r.status_code == 200 and "date" not in r.headers, f"status={r.status_code}")
-    t0 = time.monotonic()
+    took = clock.stopwatch()
     srv3.should_exit = True
     await asyncio.wait_for(serve_task, 1.0)
-    dt_ms3 = (time.monotonic() - t0) * 1000
+    dt_ms3 = took() * 1000
     check("IdleServer full serve() shuts down cleanly", dt_ms3 < 300.0, f"{dt_ms3:.1f}ms")
 
 

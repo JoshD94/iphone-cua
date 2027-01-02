@@ -57,6 +57,12 @@ def idle():
         _idle = False
 
 
+def stopwatch():
+    """Seconds since this call in virtual or real time, whichever is more: code that really blocks the loop counts too."""
+    virtual, real = time.monotonic(), _real["monotonic"]()
+    return lambda: max(time.monotonic() - virtual, _real["monotonic"]() - real)
+
+
 def run(main):
     with asyncio.Runner(loop_factory=_Loop) as runner:
         return runner.run(main)
