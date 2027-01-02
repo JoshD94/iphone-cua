@@ -1,10 +1,10 @@
-import asyncio
 import plistlib
 import tempfile
 from pathlib import Path
 
 from iphone_cua import daemon, pair, web
 from iphone_cua.config import Config
+from lab import clock
 
 
 class Broken:
@@ -85,4 +85,4 @@ async def main():
     print("pair_test: PASS")
 
 
-asyncio.run(main())
+clock.run(main())

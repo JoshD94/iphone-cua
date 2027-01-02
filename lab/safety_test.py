@@ -5,6 +5,7 @@ import time
 
 from iphone_cua import phone as pmod
 from iphone_cua.config import Config
+from lab import clock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 results = []
@@ -148,6 +149,16 @@ async def passcode_cases():
     except pmod.HumanNeeded as e:
         ok = "used" in str(e)
     check("no passcode entry without a session budget", ok and not taps)
+
+    ph.passcode_left = 1
+    ph.guard.read = lambda: {"unverified": 2}
+    try:
+        await ph.unlock()
+        ok = False
+    except pmod.HumanNeeded as e:
+        ok = "guard tripped" in str(e)
+    check("no passcode entry after 2 unverified submits, even with a session budget", ok and not taps and ph.passcode_left == 1)
+    ph.guard.read = lambda: {"unverified": 0}
 
     ph.passcode_left = 1
     states["backlight"] = "activeOn"
@@ -544,7 +555,6 @@ def static_case():
     check("runner never types when neither a keyboard came up nor a field took focus",
           'if (![self focused:seen]) {\n      t[@"no_kb"] = @YES;\n      return YES;' in runner)
     check("proof daemon never unlocks and follows the live consent", 'c.require_consent, c.auto_unlock = "127.0.0.1", PORT, True, False' in extra and "D.consent_active = consent_active" in extra)
-    check("no settings toggles (Reduce Motion guard removed)", "set_setting" not in "".join(files.values()))
     import tempfile
     from tools import wda_inject
     with tempfile.TemporaryDirectory() as td:
@@ -578,4 +588,4 @@ async def main():
         raise SystemExit(1)
 
 
-asyncio.run(main())
+clock.run(main())

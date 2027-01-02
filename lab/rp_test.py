@@ -3,6 +3,7 @@ import tempfile
 from pathlib import Path
 
 from iphone_cua import rpdiscover
+from lab import clock
 
 
 async def serve(reply, delay=0.0):
@@ -41,4 +42,4 @@ async def main():
     print("rp port discovery ok")
 
 
-asyncio.run(main())
+clock.run(main())

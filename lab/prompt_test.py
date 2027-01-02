@@ -4,6 +4,7 @@ import time
 from iphone_cua import keylog as kmod
 from iphone_cua import phone as pmod
 from iphone_cua.config import Config
+from lab import clock
 
 CODE = "123456"
 results = []
@@ -450,4 +451,4 @@ async def main():
         raise SystemExit(1)
 
 
-asyncio.run(main())
+clock.run(main())

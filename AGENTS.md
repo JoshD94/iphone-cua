@@ -8,7 +8,7 @@ Lets an AI agent drive a real iPhone over MCP, gated by the owner's consent on t
 - `iphone_cua/mcp_server.py`: thin stdio MCP server forwarding to the daemon (`IPHONE_CUA_URL`, default `http://127.0.0.1:8765`). Start with `./run-mcp`.
 - `iphone_cua/phone.py`: tunnel, HID, unlock, runner launch, UI Automation prompt answer (`keylog.py`). `wda.py` client, `compact.py`/`screen.py` element rows with stable ids, `directory.py` + `directory/*.json` generic app maps, `phonemap.py` learned maps (in `state/phonemap` or `map_dir`).
 - Fast path: `runner/CUACommands.m` adds `POST /cua` to WebDriverAgent (act and watch in one call). `tools/wda_inject.py` copies it in; `scripts/build-runner` clones WDA at a pinned commit, injects, builds, brands (`scripts/brand-runner`).
-- `lab/`: offline tests (run by `scripts/verify`), simulator lab (`sim_lab.sh`, `sim.py`, `stepbench.py`), phone tools (`map_apps.py`, `install_app.py`, `runner_host.py`, `phone_proof.py`, `session_tests.py`, `bench.py`).
+- `lab/`: offline tests (run by `scripts/verify`; on virtual time, `lab/clock.py`), simulator lab (`sim_lab.sh`, `sim.py`, `stepbench.py`), phone tools (`map_apps.py`, `install_app.py`, `runner_host.py`, `phone_proof.py`, `session_tests.py`, `bench.py`).
 - `wda/`, `dd/`, `state/` are local and gitignored.
 
 ## Run

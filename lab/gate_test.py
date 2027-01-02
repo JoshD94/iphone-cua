@@ -21,6 +21,7 @@ KEY = bytes.fromhex(gmod.KEY_FILE.read_text().strip()) if gmod.KEY_FILE.exists()
 from starlette.testclient import TestClient
 
 from iphone_cua import daemon
+from lab import clock
 
 ended = []
 
@@ -36,10 +37,10 @@ daemon.cfg.agent_cidrs = ["127.0.0.1/32", "100.64.0.0/10"]
 daemon.gate = gmod.Gate(on_end=fake_end)
 daemon.gate.key = KEY
 daemon.gate.path = tmp / "gate.json"
-c = TestClient(daemon.app, client=("192.0.2.10", 5000))
-remote_agent = TestClient(daemon.app, client=("100.64.0.7", 5002))
-stranger = TestClient(daemon.app, client=("198.51.100.9", 5003))
-agent = TestClient(daemon.app, client=("127.0.0.1", 5001))
+c = TestClient(daemon.app, client=("192.0.2.10", 5000), **clock.TESTCLIENT)
+remote_agent = TestClient(daemon.app, client=("100.64.0.7", 5002), **clock.TESTCLIENT)
+stranger = TestClient(daemon.app, client=("198.51.100.9", 5003), **clock.TESTCLIENT)
+agent = TestClient(daemon.app, client=("127.0.0.1", 5001), **clock.TESTCLIENT)
 
 
 def signed(method, path, body=None, key=KEY, ts=None, nonce=None):
@@ -65,7 +66,7 @@ check("act refused without consent", r.status_code == 403)
 check("caller outside agent_cidrs is forbidden", stranger.post("/act", json={"op": "status"}).status_code == 403)
 check("caller inside agent_cidrs is an agent", remote_agent.post("/act", json={"op": "snapshot"}).json().get("error") == "no consent")
 check("the phone itself is never an agent", c.post("/act", json={"op": "status"}).status_code == 403)
-phone_lan = TestClient(daemon.app, client=("192.0.2.30", 5004))
+phone_lan = TestClient(daemon.app, client=("192.0.2.30", 5004), **clock.TESTCLIENT)
 daemon.cfg.agent_cidrs.append("192.0.2.0/24")
 check("the phone's LAN address is never an agent, even inside agent_cidrs", phone_lan.post("/act", json={"op": "status"}).status_code == 403)
 daemon.cfg.agent_cidrs.remove("192.0.2.0/24")

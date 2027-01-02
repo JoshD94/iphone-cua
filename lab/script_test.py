@@ -1,4 +1,3 @@
-import asyncio
 import json
 import shutil
 import sys
@@ -7,6 +6,7 @@ from pathlib import Path
 
 from iphone_cua import phonemap
 from iphone_cua.script import Runner
+from lab import clock
 
 results = []
 
@@ -195,4 +195,4 @@ async def main():
     sys.exit(0 if all(results) else 1)
 
 
-asyncio.run(main())
+clock.run(main())
