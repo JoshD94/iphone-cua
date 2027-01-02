@@ -325,6 +325,53 @@ async def runner_kill_case():
     check("stop_runner kills the runner by process name", killed == [4242] and pid == [4242])
 
 
+async def idle_gate_cases():
+    from iphone_cua import daemon as d
+    ph = d.phone
+    names = ("connect", "backlight", "is_locked", "close", "lock_read_direct", "tap", "button")
+    keep = {n: getattr(ph, n) for n in names}
+    env = pmod.os.environ.pop("IPHONE_CUA_TEST", None)
+    consent, touched = d.consent_active, []
+
+    async def nothing(*a, **k):
+        return None
+
+    async def touch(*a, **k):
+        touched.append(a)
+    d.consent_active = lambda: False
+    ph.connect = ph.close = nothing
+    ph.tap = ph.button = touch
+    try:
+        for light, locked, direct, want_ok, want in (
+                ("off", True, True, True, "idle"),
+                ("off", False, True, False, "unlocked"),
+                ("activeOn", True, True, False, d.LOCKED_LIT),
+                ("activeDimmed", True, True, False, d.LOCKED_LIT),
+                ("activeOn", False, True, False, "iPhone screen is activeOn"),
+                ("activeOn", True, False, False, "iPhone screen is activeOn"),
+                (None, True, True, False, "state unknown"),
+                ("activeOn", None, True, False, "iPhone screen is activeOn")):
+            async def backlight():
+                return light
+
+            async def is_locked():
+                if locked is None:
+                    raise OSError("read failed")
+                return locked
+            ph.backlight, ph.is_locked, ph.lock_read_direct = backlight, is_locked, direct
+            ok, why = await d._phone_idle()
+            check(f"gate: screen {light}, locked {locked}, direct {direct} -> {'free' if want_ok else 'deferred'}", ok is want_ok and want in why)
+        r = d.busy_reply(f"{d.LOCKED_LIT} activeOn (may be in use)", "r")
+        check("a lit locked phone is still refused, with no request to lock it", r.status_code == 409
+              and b'"state":"owner_in_use"' in r.body and b'"locked":true' in r.body and b"do not ask the owner" in r.body and not touched)
+    finally:
+        d.consent_active = consent
+        for n, v in keep.items():
+            setattr(ph, n, v)
+        if env is not None:
+            pmod.os.environ["IPHONE_CUA_TEST"] = env
+
+
 async def daemon_cases():
     from iphone_cua import daemon as d
     calls = []
@@ -497,6 +544,7 @@ async def main():
     await passcode_cases()
     await prompt_case()
     await runner_kill_case()
+    await idle_gate_cases()
     await daemon_cases()
     print(f"safety tests: {sum(c for _, c in results)}/{len(results)} passed")
     if not all(c for _, c in results):
