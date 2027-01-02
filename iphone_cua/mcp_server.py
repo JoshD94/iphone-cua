@@ -19,6 +19,7 @@ mcp = MCPServer("iphone", instructions=(
     "Plan and ask the owner any confirmation question BEFORE iphone_request_session (or end the session first)—never hold the phone open while waiting on user input. "
     "If a call says 'no consent', call iphone_request_session then iphone_wait_for_consent. End with iphone_end_session immediately when done. "
     "Never use Phone CUA while the owner is actively using the iPhone; if a call returns state='owner_in_use', stop immediately and do not retry in a loop—wait until the phone is locked with screen off or ask the owner. "
+    "If that reply has locked=true (or says the iPhone is locked but its screen is lit), only check again later; do NOT ask the owner to lock the phone, it is already locked. "
     "Never send, post, pay, delete or change account or security settings without the owner's explicit OK."))
 
 

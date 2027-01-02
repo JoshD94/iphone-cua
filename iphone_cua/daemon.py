@@ -90,7 +90,7 @@ async def _phone_idle():
             bl = await asyncio.wait_for(phone.backlight(), 15)
             if bl != "off":
                 with contextlib.suppress(Exception):
-                    if bl and await asyncio.wait_for(phone.is_locked(), 10) and phone.lock_read_direct:
+                    if bl and await asyncio.wait_for(phone.read_lock_value(), 10) is True:
                         return False, f"{LOCKED_LIT} {bl} (may be in use)"
                 return False, f"iPhone screen is {bl or 'state unknown'} (owner in use)"
             locked = await asyncio.wait_for(phone.is_locked(), 10)

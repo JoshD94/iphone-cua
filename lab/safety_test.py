@@ -328,7 +328,7 @@ async def runner_kill_case():
 async def idle_gate_cases():
     from iphone_cua import daemon as d
     ph = d.phone
-    names = ("connect", "backlight", "is_locked", "close", "lock_read_direct", "tap", "button")
+    names = ("connect", "backlight", "is_locked", "read_lock_value", "captions", "close", "tap", "button", "rsd", "transport", "_ax")
     keep = {n: getattr(ph, n) for n in names}
     env = pmod.os.environ.pop("IPHONE_CUA_TEST", None)
     consent, touched = d.consent_active, []
@@ -342,25 +342,50 @@ async def idle_gate_cases():
     ph.connect = ph.close = nothing
     ph.tap = ph.button = touch
     try:
-        for light, locked, direct, want_ok, want in (
-                ("off", True, True, True, "idle"),
-                ("off", False, True, False, "unlocked"),
-                ("activeOn", True, True, False, d.LOCKED_LIT),
-                ("activeDimmed", True, True, False, d.LOCKED_LIT),
-                ("activeOn", False, True, False, "iPhone screen is activeOn"),
-                ("activeOn", True, False, False, "iPhone screen is activeOn"),
-                (None, True, True, False, "state unknown"),
-                ("activeOn", None, True, False, "iPhone screen is activeOn")):
+        for light, locked, want_ok, want in (
+                ("off", True, True, "idle"),
+                ("off", False, False, "unlocked"),
+                ("activeOn", True, False, d.LOCKED_LIT),
+                ("activeDimmed", True, False, d.LOCKED_LIT),
+                ("activeOn", False, False, "iPhone screen is activeOn"),
+                ("activeOn", None, False, "iPhone screen is activeOn"),
+                (None, True, False, "state unknown")):
             async def backlight():
                 return light
 
-            async def is_locked():
-                if locked is None:
-                    raise OSError("read failed")
+            async def lock_value():
                 return locked
-            ph.backlight, ph.is_locked, ph.lock_read_direct = backlight, is_locked, direct
+            ph.backlight, ph.is_locked, ph.read_lock_value = backlight, lock_value, lock_value
             ok, why = await d._phone_idle()
-            check(f"gate: screen {light}, locked {locked}, direct {direct} -> {'free' if want_ok else 'deferred'}", ok is want_ok and want in why)
+            check(f"gate: screen {light}, locked {locked} -> {'free' if want_ok else 'deferred'}", ok is want_ok and want in why)
+
+        focus, reads = [], []
+
+        class Ax:
+            async def move_focus_and_wait(self, *a, **k):
+                focus.append("move_focus_and_wait")
+                raise TimeoutError
+
+        class BrokenRsd:
+            async def get_value(self, key=None, domain=None):
+                reads.append(key)
+                raise OSError("read failed")
+
+        async def captions(*a, **k):
+            focus.append("captions")
+            return await keep["captions"](*a, **k)
+
+        async def lit():
+            return "activeOn"
+        ph.backlight, ph.captions = lit, captions
+        ph.is_locked, ph.read_lock_value = keep["is_locked"], keep["read_lock_value"]
+        ph.rsd, ph.transport, ph._ax = BrokenRsd(), "rp", Ax()
+        ok, why = await d._phone_idle()
+        r = d.busy_reply(why)
+        check("gate: a failed lock read on a lit screen never moves accessibility focus",
+              reads == ["PasswordProtected"] and not focus and not touched)
+        check("gate: a failed lock read on a lit screen gives the generic refusal",
+              ok is False and why == "iPhone screen is activeOn (owner in use)" and r.status_code == 409 and b'"locked"' not in r.body)
         r = d.busy_reply(f"{d.LOCKED_LIT} activeOn (may be in use)", "r")
         check("a lit locked phone is still refused, with no request to lock it", r.status_code == 409
               and b'"state":"owner_in_use"' in r.body and b'"locked":true' in r.body and b"do not ask the owner" in r.body and not touched)
