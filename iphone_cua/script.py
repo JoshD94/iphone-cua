@@ -1,7 +1,9 @@
 import asyncio
+import re
 import time
 
 RISKY = ("send", "post", "pay", "buy", "purchase", "delete", "remove", "order", "checkout", "place order", "confirm payment", "submit order")
+RISKY_START = re.compile(rf"(?:{'|'.join(RISKY)})(?![\w-])")
 
 STEP_OPS = ("open", "tap", "type", "wait_for", "wait_gone", "assert", "assert_not", "read", "snapshot", "back", "home",
             "swipe", "sleep", "route", "web", "find")
@@ -20,8 +22,7 @@ def _label_hit(targets, label):
 
 
 def risky(label):
-    l = (label or "").lower().strip()
-    return any(l == w or l.startswith(w + " ") for w in RISKY)
+    return bool(RISKY_START.match((label or "").lower().strip()))
 
 
 class ScriptError(Exception):
@@ -71,7 +72,7 @@ class Runner:
             raise ScriptError(f"unknown step {s}")
         v = s[op]
         if op == "open":
-            await self.act("open", {"app": v, "observe": False})
+            await self.act("open", {"app": v, "observe": False, "guard": True})
             self.dirty = not self.last.get("unread")
             if s.get("expect"):
                 await self.wait(s["expect"], float(s.get("timeout", 6)))
@@ -85,6 +86,8 @@ class Runner:
                 targets = await self.fresh()
                 if _label_hit(targets, label) is None:
                     await self.wait(label, float(s.get("timeout", 3)))
+            elif "x" in args:
+                await self.fresh()
             for hit in (self.last["targets"].get(args.get("id")), _label_hit(self.last["targets"], label) if label else None):
                 refuse_risky(hit)
             await self.act("tap", {**args, "observe": False, "guard": True})

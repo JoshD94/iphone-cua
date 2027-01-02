@@ -558,10 +558,18 @@ def full_targets():
     return compact(last["src"], max_items=5000, onscreen=False)
 
 
+def inside(rect, pt):
+    if not rect:
+        return False
+    x, y, w, h = rect
+    return x <= pt[0] <= x + w and y <= pt[1] <= y + h
+
+
 def guarded(args, pt, skip=()):
     if args.get("guard") and pt is not None:
+        raw = "x" in args and "y" in args
         for t in last["targets"].values():
-            if (t["x"], t["y"]) == tuple(pt) and t.get("type") not in skip:
+            if ((t["x"], t["y"]) == tuple(pt) or raw and inside(t.get("rect"), pt)) and t.get("type") not in skip:
                 scriptmod.refuse_risky(t)
     return pt
 
@@ -764,7 +772,7 @@ async def reveal(label, tries=12, ident=None, bars=False, top_first=False):
     return None
 
 
-async def walk_route(bundle, path):
+async def walk_route(bundle, path, guard=False):
     for step in directory.route(bundle, path):
         if step.get("url"):
             await phone.wda.open_url(step["url"])
@@ -777,6 +785,7 @@ async def walk_route(bundle, path):
         pt = await reveal(step.get("label"), ident=step.get("ident"), bars=step.get("in") in ("TabBar", "Toolbar", "NavigationBar"), top_first=True)
         if pt is None:
             raise KeyError(f"could not find {step.get('label')!r} on the way to {path!r}")
+        guarded({"guard": guard}, pt)
         if fast():
             await tap_fast(*pt)
             continue
@@ -849,7 +858,7 @@ async def op_open(args):
             await asyncio.sleep(0.6)
         await go_root()
         try:
-            await walk_route(bundle, path)
+            await walk_route(bundle, path, args.get("guard", False))
         except KeyError:
             log.info("route failed from current screen; relaunching app")
             await phone.wda.terminate(bundle)
@@ -857,7 +866,7 @@ async def op_open(args):
             if not fast():
                 await asyncio.sleep(1.0)
             await go_root()
-            await walk_route(bundle, path)
+            await walk_route(bundle, path, args.get("guard", False))
         return shown() if fast() else await snapshot()
     if fast():
         return shown()
@@ -1446,6 +1455,7 @@ class RouteCtx:
         pt = await reveal(label, ident=ident, bars=bars)
         if pt is None:
             return False
+        guarded({"guard": True}, pt)
         if fast():
             await tap_fast(*pt)
             return True
@@ -1454,7 +1464,7 @@ class RouteCtx:
         return True
 
     async def type(self, text, into):
-        a = {"text": text, "label": into, "clear": True} if into else {"text": text, "clear": True}
+        a = {"text": text, "clear": True, "guard": True, **({"label": into} if into else {})}
         await (op_type_fast(a) if fast() else op_type_runner(a))
 
 

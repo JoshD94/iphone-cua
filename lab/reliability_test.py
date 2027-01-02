@@ -828,6 +828,98 @@ async def _():
         assert "refused" in got and taps == [(20, 820)], (got, taps)
 
 
+@contextlib.contextmanager
+def opening(path, reveal):
+    relaunches = []
+
+    async def ok(*a, **k):
+        return None
+
+    async def terminate(bundle):
+        relaunches.append(bundle)
+    with patched(d, activate=ok, go_root=ok, reveal=reveal, shown=lambda *a, **k: "x"), patched(d.web, close=ok), patched(d.phone.wda, terminate=terminate), \
+            patched(d.directory, bundle_for=lambda a: "b.app", route=lambda b, p: [{"label": s} for s in path]):
+        yield relaunches
+
+
+async def script_open(path):
+    r = await d.run_script([{"open": f"App > {path}"}], False)
+    return "ok" if r["ok"] else r["steps"][-1]["error"]
+
+
+async def reveal_match(label, *a, **k):
+    hit = d._match(d.last["targets"], label)
+    return hit and (hit["x"], hit["y"])
+
+
+@case("script: an open step's path never taps a send/pay/delete button")
+async def _():
+    for is_fast in (True, False):
+        with screen(dict(SCREEN)) as taps, opening(["mess"], reveal_match) as relaunches, \
+                patched(d, fast=lambda: is_fast), patched(d.phone, smart_tap=d.phone.tap_pt):
+            got = await script_open("mess")
+            assert "refused" in got and not taps and not relaunches, (is_fast, got, taps, relaunches)
+            await d.act("open", {"app": "App > mess", "observe": False})
+            assert taps == [(10, 300)], "a direct open the agent names itself is still allowed"
+
+
+@case("script: an open step that relaunches the app checks its path again before every tap")
+async def _():
+    safe = {"b": SCREEN["b"]}
+
+    def first(n):
+        d.last["targets"] = {}
+    with screen(dict(safe), first) as taps, opening(["mess", "gone"], reveal_match) as relaunches:
+        async def activate(bundle):
+            if relaunches:
+                d.last["targets"] = dict(SCREEN)
+        with patched(d, activate=activate):
+            got = await script_open("mess > gone")
+        assert "refused" in got and taps == [(20, 400)] and relaunches == ["b.app"], (got, taps, relaunches)
+
+
+@case("route: a phone map step never taps or types into a send/pay/delete button")
+async def _():
+    for is_fast in (True, False):
+        with screen(dict(SCREEN)) as taps, patched(d, reveal=reveal_match, fast=lambda: is_fast), patched(d.phone, smart_tap=d.phone.tap_pt):
+            ctx = d.RouteCtx()
+            for make in (lambda: ctx.tap("mess", None, False), lambda: ctx.type("hi", "Send message")):
+                try:
+                    await make()
+                    raise AssertionError("not refused")
+                except smod.ScriptError:
+                    pass
+            assert not taps, taps
+            d.last["targets"] = {"b": SCREEN["b"]}
+            assert await ctx.tap("mess", None, False) and taps == [(20, 400)], taps
+
+
+@case("script: a raw x/y tap anywhere on a send/pay/delete button is refused, read from the current screen")
+async def _():
+    send = {"a": {"id": "a", "label": "Send, 2 photos", "type": "Button", "x": 350, "y": 800, "rect": [310, 780, 80, 40]}}
+    for x, y in ((350, 800), (312, 782), (390, 820)):
+        with screen(dict(send)) as taps:
+            got = await script_tap({"x": x, "y": y})
+            assert "refused" in got and not taps, (x, y, got, taps)
+    with screen(dict(send)) as taps:
+        assert await script_tap({"x": 300, "y": 800}) == "ok" and taps == [(300, 800)], taps
+
+    async def snapshot():
+        d.last["targets"] = dict(send)
+        return "x"
+    with screen(dict(SCREEN)) as taps, patched(d, snapshot=snapshot):
+        r = await d.run_script([{"sleep": 0}, {"tap": {"x": 312, "y": 782}}], False)
+        assert not r["ok"] and "refused" in r["steps"][-1]["error"] and not taps, (r, taps)
+
+
+@case("script: a risky word is caught before a comma or other punctuation, never inside a longer word")
+async def _():
+    for label in ("Send", "Send, 2 photos", "send 3", "Delete: draft", "Pay\u2026", "Place order, $12", " Post\nnow"):
+        assert smod.risky(label), label
+    for label in ("Sender", "Posts", "Payments", "Orders, 3", "Post-it", "Message, Send later", "", None):
+        assert not smod.risky(label), label
+
+
 @case("session: a script or queued action from an ended session never runs inside the next one")
 async def _():
     def start(name):
