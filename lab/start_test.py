@@ -197,7 +197,7 @@ class SimPhone:
 
     async def move(self, way, timeout):
         self.moves.append((self.now(), self.view, way.name))
-        if self.ring() is None or (way.name == "Previous" and not self.previous):
+        if self.ring() is None or (way.name == "Previous" and not self.previous) or self.secs["focus_move"] > timeout:
             await asyncio.sleep(timeout)
             raise TimeoutError("no focus change")
         if self.late_reply and self.view == "pad" and not self.backlog:
@@ -490,6 +490,17 @@ async def _(ph, sim):
 async def _(ph, sim):
     await ph.unlock()
     assert sim.typed == sim.code and not sim.locked and sim.wrong == 0
+
+
+@case("slow accessibility reads over a remote link still find the keypad and unlock cleanly")
+def _():
+    async def run(ph, sim):
+        await ph.unlock()
+        assert sim.typed == sim.code and not sim.locked and sim.wrong == 0
+        assert reads_per_digit(sim) == 2, reads_per_digit(sim)
+
+    for secs in ({"focus_move": 0.5}, {"focus_move": 0.5, "face_id": 3.0}, {"focus_move": 0.9}):
+        on_phone(run, secs=secs)
 
 
 @case("a keypad that never shows, or where the owner starts typing first, is not touched")
