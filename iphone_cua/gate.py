@@ -18,6 +18,7 @@ REQUEST_TTL_S = 1800
 MAX_MINUTES = 240
 DEAD_TOKEN_REASONS = frozenset(("ExpiredToken", "Unregistered", "BadDeviceToken"))
 SCHEDULE_RETRY_S = 15.0
+POWER_TIMEOUT_S = 15.0
 
 
 def _atomic_write_text(path, data):
@@ -34,6 +35,20 @@ def _atomic_write_text(path, data):
         except OSError:
             pass
         raise
+
+
+def _load_state(path):
+    if not path.exists():
+        return {}
+    try:
+        d = json.loads(path.read_text())
+        if isinstance(d, dict):
+            return d
+    except ValueError:
+        pass
+    log.error("%s is unreadable; kept as %s.corrupt, starting in Ask mode with no rules", path, path.name)
+    os.replace(path, path.with_name(path.name + ".corrupt"))
+    return {}
 
 
 class Apns:
@@ -160,13 +175,14 @@ class Gate:
     def __init__(self, on_end=None, power=None, on_start=None, is_idle=None):
         self.key = bytes.fromhex(KEY_FILE.read_text().strip()) if KEY_FILE.exists() else None
         self.path = STATE / "gate.json"
-        d = json.loads(self.path.read_text()) if self.path.exists() else {}
+        d = _load_state(self.path)
         self.mode = d.get("mode", "ask")
         self.requests = d.get("requests", {})
         self.log = d.get("log", [])
         self.tokens = d.get("tokens", {})
         self.rules = d.get("rules", {})
         self.session = None
+        self.ended_via = None
         self.nonces = {}
         self.apns = Apns()
         self.on_end = on_end
@@ -228,7 +244,7 @@ class Gate:
             return "replayed or missing nonce"
         msg = f"{method}\n{path}\n{ts}\n{nonce}\n{hashlib.sha256(body).hexdigest()}"
         want = hmac.new(self.key, msg.encode(), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(want, headers.get("x-gate-sig", "")):
+        if not hmac.compare_digest(want.encode(), headers.get("x-gate-sig", "").encode()):
             return "bad signature"
         now = time.time()
         self.nonces = {n: t for n, t in self.nonces.items() if now - t < 120}
@@ -241,13 +257,18 @@ class Gate:
     def check_tok(self, req, tok, exp):
         if tok is None:
             return True
-        return hmac.compare_digest(self.req_tok(req["id"], exp), tok) and float(exp) == req["exp"]
+        try:
+            if float(exp) != req["exp"]:
+                return False
+        except (TypeError, ValueError):
+            return False
+        return hmac.compare_digest(self.req_tok(req["id"], exp).encode(), str(tok).encode())
 
     async def charging(self):
         if not self.power:
             return None
         try:
-            return await self.power()
+            return await asyncio.wait_for(self.power(), POWER_TIMEOUT_S)
         except Exception:
             log.exception("charging check failed")
             return None
@@ -275,12 +296,25 @@ class Gate:
 
     async def _send_token(self, token_key, payload, push_type="alert", priority=10):
         tok = self.tokens.get(token_key)
-        res = await self.apns.send(tok, payload, push_type=push_type, priority=priority)
+        try:
+            res = await self.apns.send(tok, payload, push_type=push_type, priority=priority)
+        except Exception as e:
+            log.exception("apns %s failed", push_type)
+            return {"sent": False, "why": f"push failed ({type(e).__name__})"}
         if tok and self.apns.is_dead_token(res) and self.tokens.get(token_key) == tok:
             self.tokens.pop(token_key, None)
             self.save()
             log.info("pruned expired apns %s", token_key)
         return res
+
+    def _settled(self, req):
+        if req["status"] != "pending":
+            return {"sent": False, "why": f"request is {req['status']}"}
+        if self.active():
+            req["status"] = "joined"
+            self.event("joined active session", req)
+            return {"sent": False, "why": "session already active"}
+        return None
 
     async def request(self, agent, reason, minutes, propose_at=None):
         minutes = max(1, min(int(minutes), MAX_MINUTES))
@@ -292,28 +326,36 @@ class Gate:
         req = {"id": rid, "agent": agent, "reason": reason or "", "minutes": minutes, "at": now,
                "status": "pending", "exp": exp, "tok": self.req_tok(rid, exp)}
         self.requests[rid] = req
-        if self.active():
-            req["status"] = "joined"
-            self.event("joined active session", req)
-            return req, {"sent": False, "why": "session already active"}
+        if done := self._settled(req):
+            return req, done
         if self.mode == "always":
             ok, why = await self.check_idle()
+            if done := self._settled(req):
+                return req, done
             if not ok:
                 req["status"] = "busy"
                 self.event(f"blocked ({why})", req)
                 return req, {"sent": False, "why": why, "busy": True}
-            req["status"] = "auto"
-            self.event("auto-allowed (always mode)", req, minutes=minutes)
-            await self.activate(req, now + minutes * 60, notify=True)
-            return req, {"sent": True, "why": "always mode"}
+            if self.mode == "always":
+                req["status"] = "auto"
+                self.event("auto-allowed (always mode)", req, minutes=minutes)
+                await self.activate(req, now + minutes * 60, notify=True)
+                return req, {"sent": True, "why": "always mode"}
         hit = None if proposed else await self.rule_match(agent, now)
+        if done := self._settled(req):
+            return req, done
         if hit:
             ok, why = await self.check_idle()
+            if done := self._settled(req):
+                return req, done
             if not ok:
                 req["status"] = "busy"
                 self.event(f"blocked ({why})", req)
                 return req, {"sent": False, "why": why, "busy": True}
             scope, rule, until = hit
+            if self.rules.get(scope) is not rule or time.time() >= until:
+                hit = None
+        if hit:
             req.update(status="auto", rule=scope)
             self.event(f"auto-allowed by rule ({describe_rule(rule)})", req, minutes=minutes)
             await self.activate(req, min(now + minutes * 60, until), notify=True, rule=scope)
@@ -417,6 +459,7 @@ class Gate:
         self.session = None
         self._notify()
         if s:
+            self.ended_via = via
             self.event(why, self.requests.get(s["rid"]) or {"id": s["rid"], "agent": s["agent"], "reason": s["reason"]}, via=via)
             c1 = self._fire_apns(self._send_token("activity_token", {"aps": {
                 "timestamp": int(time.time()), "event": "end", "dismissal-date": int(time.time()),
@@ -452,7 +495,8 @@ class Gate:
         rule = self.rules.get(self.session.get("rule") or "") if self.session else None
         if rule and rule["charging"] and now - self.power_checked >= 30:
             self.power_checked = now
-            if await self.charging() is False:
+            s = self.session
+            if await self.charging() is False and self.session is s:
                 await self.stop("session ended (unplugged)", via="rule")
         if not self.active():
             for r in sorted(self.requests.values(), key=lambda r: r.get("start", 0)):
@@ -460,6 +504,10 @@ class Gate:
                     if now < r.get("retry_at", 0.0):
                         continue
                     ok, why = await self.check_idle()
+                    if self.active():
+                        break
+                    if r["status"] != "scheduled" or time.time() >= r["end"]:
+                        continue
                     if not ok:
                         r["retry_at"] = now + SCHEDULE_RETRY_S
                         if r.get("deferred_why") != why:
@@ -474,6 +522,7 @@ class Gate:
                     self.event("scheduled time arrived", r, via="schedule")
                     await self.activate(r, r["end"], notify=True, title=f"Starting now: {r['agent']}")
                     break
+        now = time.time()
         for r in self.requests.values():
             if r["status"] in ("pending", "proposed") and now >= r["exp"]:
                 r["status"] = "expired"

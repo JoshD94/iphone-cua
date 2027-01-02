@@ -8,7 +8,7 @@ import tempfile
 import time
 from typing import Optional
 
-from pymobiledevice3.lockdown import create_using_tcp, create_using_usbmux
+from pymobiledevice3.lockdown import create_using_remote, create_using_tcp, create_using_usbmux
 from pymobiledevice3.pair_records import get_preferred_pair_record
 from pymobiledevice3.remote import tunnel_service
 from pymobiledevice3.remote.core_device.device_info import DeviceInfoService
@@ -27,7 +27,7 @@ from pymobiledevice3.services.dvt.testmanaged.xcuitest import TestConfig, XCUITe
 from . import prof, rpdiscover
 from .config import STATE, Config, passcode
 from .keylog import KeyLog
-from .wda import Wda
+from .wda import Wda, gesture_secs
 
 log = logging.getLogger("iphone_cua")
 DIGITS = {"1": (0, 0), "2": (0, 1), "3": (0, 2), "4": (1, 0), "5": (1, 1), "6": (1, 2),
@@ -38,6 +38,10 @@ RUNNER_EXE = "WebDriverAgentRunner-Runner"
 KEYBOARD_PAGE = 0x07
 BUTTONS = {"HOME": (12, 64, 0.05), "LOCK": (12, 48, 0.05), "VOLUME_UP": (12, 233, 0.05),
            "VOLUME_DOWN": (12, 234, 0.05), "MUTE": (12, 226, 0.05), "SIRI": (12, 207, 1.0)}
+OPEN_TIMEOUT_S = 10.0
+READ_TIMEOUT_S = 8.0
+REMOTE_LOCKDOWN = "com.apple.mobile.lockdown.remote.trusted"
+RUNNER_STOP_S = 5.0
 PROMPT_HUMAN = "the phone shows 'Enable UI Automation' and asks for the passcode; the owner enters it on the phone, then retry"
 
 
@@ -107,6 +111,38 @@ async def press(h, down, up, hold):
         await release(lambda: up(h))
 
 
+async def opened(svc):
+    await asyncio.wait_for(svc.__aenter__(), OPEN_TIMEOUT_S)
+    return svc
+
+
+def link_closed(svc):
+    link = getattr(svc, "_service", None)
+    if link is None:
+        return False
+    return link._writer is None or link._writer.is_closing() or link._reader.at_eof()
+
+
+class Landed:
+    def __init__(self, svc, check):
+        self.svc = svc
+        self.check = check
+        self.n = 0
+
+    def _sending(self, down):
+        if down:
+            self.check()
+            self.n += 1
+
+    async def send_button(self, page, code, state):
+        self._sending(state == HID_BUTTON_STATE_DOWN)
+        await self.svc.send_button(page, code, state)
+
+    async def send_digitizer(self, x, y, kind, **kw):
+        self._sending(kind != DIGITIZER_EVENT_END)
+        await self.svc.send_digitizer(x, y, kind, **kw)
+
+
 class Phone:
     def __init__(self, cfg: Config):
         self.cfg = cfg
@@ -118,8 +154,14 @@ class Phone:
         self.wda = Wda(cfg)
         self.guard = Guard()
         self.lock = asyncio.Lock()
+        self.connect_lock = asyncio.Lock()
+        self.moves = 0
         self.timings = {}
         self.lockdown = None
+        self.read_lock = asyncio.Lock()
+        self._reader = None
+        self._spoiled = None
+        self._closing = set()
         self.size = (402.0, 874.0)
         self._hid_svc = None
         self._hid_used = 0.0
@@ -130,6 +172,7 @@ class Phone:
         self.seen = {}
         self.passcode_left = 0
         self.allowed = lambda: True
+        self.wda.check = self.check_session
         self.lock_read_direct = False
         self.prompt_left = 0
         self.prompt_at = 0.0
@@ -141,9 +184,24 @@ class Phone:
         self.lockdown = ld
         return TunnelProvider(await tunnel_service.CoreDeviceTunnelProxy.create(ld), ld)
 
+    def check_session(self):
+        if not self.allowed():
+            raise HumanNeeded("the session ended; stopped before touching the phone")
+
+    def tunnel_gone(self):
+        return self.rsd is None or (self.tunnel is not None and self.tunnel.rsd is None)
+
     async def connect(self):
-        if self.rsd is not None:
-            return self.rsd
+        async with self.connect_lock:
+            if self.rsd is not None and not self.tunnel_gone():
+                return self.rsd
+            if self.rsd is not None:
+                log.info("the tunnel went away; opening a new one")
+                self._drop_reader()
+                self.tunnel = self.rsd = self.transport = self._hid_svc = self._sc_dvt = self._sc = None
+            return await self._connect()
+
+    async def _connect(self):
         order = {"usb": ["usb"], "lan": ["lan"], "rp": ["rp"]}.get(self.cfg.transport, ["usb", "rp", "lan"])
         errors = []
         for t in order:
@@ -159,7 +217,8 @@ class Phone:
                 self.rsd = await asyncio.wait_for(tun.aopen(), 20)
                 self.tunnel, self.transport = tun, t
                 if t == "rp":
-                    rpdiscover.remember(self.cfg.rp_host, port)
+                    with contextlib.suppress(OSError):
+                        rpdiscover.remember(self.cfg.rp_host, port)
                 self.timings["tunnel_s"] = round(time.time() - t0, 2)
                 return self.rsd
             except Exception as e:
@@ -169,6 +228,7 @@ class Phone:
     async def reset_tunnel(self, why=""):
         log.info("tunnel reset: %s", why)
         self.timings["tunnel_resets"] = self.timings.get("tunnel_resets", 0) + 1
+        self._drop_reader()
         tun, self.tunnel, self.rsd, self._hid_svc, self._sc_dvt, self._sc = self.tunnel, None, None, None, None, None
         if self.runner_task and not self.runner_task.done():
             self.runner_task.cancel()
@@ -179,6 +239,7 @@ class Phone:
                 pass
 
     async def close(self):
+        self._drop_reader()
         await self.close_hid()
         await self.close_screenshot()
         tun, self.tunnel, self.rsd, self.transport = self.tunnel, None, None, None
@@ -253,32 +314,70 @@ class Phone:
         if not self.allowed():
             raise HumanNeeded("the session ended; no passcode digit is typed")
 
+    def _drop_reader(self):
+        conn, self._reader = self._reader, None
+        if conn is not None:
+            task = asyncio.create_task(asyncio.wait_for(conn.close(), 3))
+            self._closing.add(task)
+            task.add_done_callback(lambda t: (self._closing.discard(t), t.cancelled() or t.exception()))
+
+    async def _open_reader(self):
+        if self.transport == "rp":
+            svc = await self.rsd.start_lockdown_service(REMOTE_LOCKDOWN)
+            return await create_using_remote(svc, identifier=self.cfg.udid)
+        rec = await get_preferred_pair_record(self.cfg.udid, STATE)
+        return await create_using_tcp(self.cfg.lan_host, identifier=self.cfg.udid, pair_record=rec, autopair=False, keep_alive=True)
+
+    def _shared_link(self):
+        return self.rsd if self.transport == "rp" else self.lockdown
+
+    async def _read_shared(self, **query):
+        async with self.read_lock:
+            shared = self._shared_link()
+            conn = self._reader or shared
+            if conn is self._spoiled:
+                conn = self._reader = await self._open_reader()
+                if shared is not self._shared_link():
+                    self._drop_reader()
+                    raise ConnectionError("the tunnel changed while a new lock reader was opening")
+            try:
+                return await conn.get_value(**query)
+            except BaseException:
+                # Why: an unfinished read leaves its reply queued, and the next read would take it as its own answer.
+                if conn is self._reader:
+                    self._drop_reader()
+                else:
+                    self._spoiled = conn
+                raise
+
     async def read_lock_value(self):
         if self.rsd is None and self.cfg.transport != "usb":
             await self.connect()
         if self.transport == "rp" and self.rsd is not None:
-            return await self.rsd.get_value(key="PasswordProtected")
+            return await self._read_shared(key="PasswordProtected")
         if self.lockdown is None or self.transport == "usb":
             ld = await create_using_usbmux(serial=self.cfg.udid)
             try:
                 return await ld.get_value(key="PasswordProtected")
             finally:
                 await ld.close()
-        return await self.lockdown.get_value(key="PasswordProtected")
+        return await self._read_shared(key="PasswordProtected")
 
     async def _is_locked(self):
         self.lock_read_direct = False
         try:
-            return self._locked_from(await self.read_lock_value())
+            if self.rsd is None and self.cfg.transport != "usb":
+                await self.connect()
+            return self._locked_from(await asyncio.wait_for(self.read_lock_value(), READ_TIMEOUT_S))
         except Exception:
-            state, _ = await self.screen_state()
+            state, _ = await asyncio.wait_for(self.screen_state(), 30)
             return state != "unlocked"
 
     async def charging(self):
         if self.transport == "rp":
             if self.rsd is None:
                 await self.connect()
-            v = await self.rsd.get_value(domain="com.apple.mobile.battery")
+            v = await self._read_shared(domain="com.apple.mobile.battery")
         else:
             ld = await create_using_usbmux(serial=self.cfg.udid)
             try:
@@ -312,36 +411,44 @@ class Phone:
         return self._hid_svc is not None and time.time() - self._hid_used > self.cfg.hid_idle_s
 
     async def hid(self):
-        if self.hid_idle():
+        if self.hid_idle() or link_closed(self._hid_svc):
             await self.close_hid()
         if self._hid_svc is None:
             t0 = time.time()
-            svc = IndigoHIDService(await self.connect())
-            await svc.__aenter__()
-            self._hid_svc = svc
+            self._hid_svc = await opened(IndigoHIDService(await self.connect()))
             self.timings["hid_connect_s"] = round(time.time() - t0, 2)
         return self._hid_svc
 
-    async def _hid_call(self, fn, timeout=5):
+    async def _hid_call(self, fn, timeout=5, check=None):
+        check = check or self.check_session
         for attempt in range(2):
+            h = None
+            check()
             try:
                 async with prof.span("hid"):
-                    out = await asyncio.wait_for(fn(await self.hid()), timeout)
+                    h = Landed(await self.hid(), check)
+                    check()
+                    out = await asyncio.wait_for(fn(h), timeout)
                 self._hid_used = time.time()
                 return out
+            except HumanNeeded:
+                raise
             except Exception as e:
                 log.info("hid call failed: %r", e)
                 if "dial plane is closed" in str(e) or "terminated" in str(e).lower():
                     await self.reset_tunnel(repr(e))
                 self.timings["hid_resets"] = self.timings.get("hid_resets", 0) + 1
                 await self.close_hid()
-                if attempt:
+                if attempt or (h and h.n):
                     raise
+            finally:
+                self.moves += h.n if h else 0
 
     async def button(self, name):
         page, code, hold = BUTTONS[name.upper()]
         await self._hid_call(lambda h: press(h, lambda s: s.send_button(page, code, HID_BUTTON_STATE_DOWN),
-                                             lambda s: s.send_button(page, code, HID_BUTTON_STATE_UP), hold))
+                                             lambda s: s.send_button(page, code, HID_BUTTON_STATE_UP), hold),
+                             check=(lambda: None) if name.upper() == "LOCK" else None)
 
     async def tap(self, x, y, hold=0.04):
         await self._hid_call(lambda h: press(h, lambda s: s.send_digitizer(x, y, DIGITIZER_EVENT_START),
@@ -350,7 +457,8 @@ class Phone:
     async def backlight(self):
         try:
             async with prof.span("backlight"):
-                async with DeviceInfoService(await self.connect()) as d:
+                rsd = await self.connect()
+                async with asyncio.timeout(READ_TIMEOUT_S), DeviceInfoService(rsd) as d:
                     v = (await d.get_display_info()).get("backlightState")
             self.seen["backlight"] = (v, time.time())
             return v
@@ -366,6 +474,7 @@ class Phone:
         await self.tap(min(max(x / W, 0.0), 1.0), min(max(y / H, 0.0), 1.0))
 
     async def _drag(self, a, b, e, f, duration, hold, steps=12):
+        duration, hold = gesture_secs(duration), gesture_secs(hold)
         end = [a, b]
         W, H = self.size
         bx = (1.0 / W if e < a else (-1.0 / W if e > a else 0.0))
@@ -423,6 +532,7 @@ class Phone:
 
         async def go(h):
             for ch in text:
+                self.check_session()
                 usage, shift = (0x28, False) if ch == "\n" else ASCII_TO_HID[ch]
                 await key(h, usage, shift)
                 await asyncio.sleep(gap)
@@ -443,23 +553,26 @@ class Phone:
 
     async def screenshot(self):
         for attempt in range(2):
+            self.check_session()
             try:
                 async with prof.span("screenshot"):
                     if self.sc_idle():
                         await self.close_screenshot()
                     if self._sc is None:
-                        dvt = DvtProvider(await self.connect())
-                        await dvt.__aenter__()
+                        dvt = await opened(DvtProvider(await self.connect()))
                         try:
-                            sc = Screenshot(dvt)
-                            await sc.__aenter__()
-                        except Exception:
-                            await dvt.__aexit__(None, None, None)
+                            sc = await opened(Screenshot(dvt))
+                        except BaseException:
+                            with contextlib.suppress(Exception):
+                                await asyncio.wait_for(dvt.__aexit__(None, None, None), 2)
                             raise
                         self._sc_dvt, self._sc = dvt, sc
+                    self.check_session()
                     out = await asyncio.wait_for(self._sc.get_screenshot(), 10)
                 self._sc_used = time.time()
                 return out
+            except HumanNeeded:
+                raise
             except Exception as e:
                 log.info("screenshot failed: %r", e)
                 await self.close_screenshot()
@@ -717,6 +830,7 @@ class Phone:
         raise HumanNeeded(f"{PROMPT_HUMAN} (auto-answer: {why})")
 
     def _spawn_runner(self, rsd, cfg):
+        self.check_session()
         self.runner_task = asyncio.create_task(XCUITestService(rsd).run(cfg), name="xctrunner")
         self.runner_task.add_done_callback(self._runner_ended)
         self.runner_launched = time.time()
@@ -758,6 +872,7 @@ class Phone:
         last_ax = last_lock = time.time()
         deadline = time.time() + 120
         while time.time() < deadline:
+            self.check_session()
             if self.runner_task.done():
                 why = self._runner_exit()
                 if answered and not relaunched:
@@ -796,14 +911,7 @@ class Phone:
                     relaunched = True
                     log.info("runner launch stalled %.1fs with no prompt; cleaning up and relaunching once",
                              time.time() - self.runner_launched)
-                    self.runner_task.cancel()
-                    try:
-                        await self.runner_task
-                    except asyncio.CancelledError:
-                        if asyncio.current_task().cancelling():
-                            raise
-                    except Exception:
-                        pass
+                    await self._cancel_runner()
                     with contextlib.suppress(Exception):
                         await asyncio.wait_for(self.kill_runner_procs(), 5)
                     self._spawn_runner(rsd, cfg)
@@ -854,15 +962,17 @@ class Phone:
                 await pc.kill(p["pid"])
         return [p["pid"] for p in procs]
 
+    async def _cancel_runner(self):
+        self.runner_task.cancel()
+        _, pending = await asyncio.wait({self.runner_task}, timeout=RUNNER_STOP_S)
+        if pending:
+            log.warning("the runner task ignored cancel for %.0fs; moving on", RUNNER_STOP_S)
+
     async def stop_runner(self, kill=True):
         t0 = time.time()
         await self.wda.close_session()
         if self.runner_task and not self.runner_task.done():
-            self.runner_task.cancel()
-            try:
-                await self.runner_task
-            except BaseException:
-                pass
+            await self._cancel_runner()
         self.runner_task = None
         pid = None
         if kill and self.rsd is not None:
@@ -877,8 +987,10 @@ class Phone:
         return pid
 
     async def launch_app(self, bundle):
+        self.check_session()
         async with prof.span("launch"):
             async with AppServiceService(await self.connect()) as svc:
+                self.check_session()
                 return await svc.launch_application(bundle, kill_existing=False)
 
     async def hold_awake(self, secs=60):

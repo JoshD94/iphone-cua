@@ -1,7 +1,9 @@
 import asyncio
+import re
 import time
 
 RISKY = ("send", "post", "pay", "buy", "purchase", "delete", "remove", "order", "checkout", "place order", "confirm payment", "submit order")
+RISKY_START = re.compile(rf"(?:{'|'.join(RISKY)})(?![\w-])")
 
 STEP_OPS = ("open", "tap", "type", "wait_for", "wait_gone", "assert", "assert_not", "read", "snapshot", "back", "home",
             "swipe", "sleep", "route", "web", "find")
@@ -20,21 +22,26 @@ def _label_hit(targets, label):
 
 
 def risky(label):
-    l = (label or "").lower().strip()
-    return any(l == w or l.startswith(w + " ") for w in RISKY)
+    return bool(RISKY_START.match((label or "").lower().strip()))
 
 
 class ScriptError(Exception):
     pass
 
 
+def refuse_risky(hit):
+    if hit and risky(hit.get("label")):
+        raise ScriptError(f"refused: this lands on {hit['label']!r}, which looks like send/post/pay/delete; needs the owner's explicit yes")
+
+
 class Runner:
-    def __init__(self, act, snapshot, last, web=None, route=None):
+    def __init__(self, act, snapshot, last, web=None, route=None, check=None):
         self.act = act
         self.snapshot = snapshot
         self.last = last
         self.web = web
         self.route = route
+        self.check = check or (lambda: None)
         self.dirty = not bool(last.get("targets") and last.get("rows") is not None and not last.get("quiet"))
 
     async def fresh(self):
@@ -65,7 +72,7 @@ class Runner:
             raise ScriptError(f"unknown step {s}")
         v = s[op]
         if op == "open":
-            await self.act("open", {"app": v, "observe": False})
+            await self.act("open", {"app": v, "observe": False, "guard": True})
             self.dirty = not self.last.get("unread")
             if s.get("expect"):
                 await self.wait(s["expect"], float(s.get("timeout", 6)))
@@ -79,13 +86,18 @@ class Runner:
                 targets = await self.fresh()
                 if _label_hit(targets, label) is None:
                     await self.wait(label, float(s.get("timeout", 3)))
-            await self.act("tap", {**args, "observe": False})
+            elif "x" in args:
+                self.dirty = True
+                await self.fresh()
+            for hit in (self.last["targets"].get(args.get("id")), _label_hit(self.last["targets"], label) if label else None):
+                refuse_risky(hit)
+            await self.act("tap", {**args, "observe": False, "guard": True})
             self.dirty = not self.last.get("unread")
             if s.get("expect"):
                 await self.wait(s["expect"], float(s.get("timeout", 5)))
             return None
         if op == "type":
-            args = {"text": v, "submit": bool(s.get("submit")), "clear": bool(s.get("clear")), "observe": False}
+            args = {"text": v, "submit": bool(s.get("submit")), "clear": bool(s.get("clear")), "observe": False, "guard": True}
             if s.get("into"):
                 await self.fresh()
                 if _label_hit(self.last["targets"], s["into"]) is None:
@@ -145,6 +157,7 @@ class Runner:
         for i, s in enumerate(steps):
             st = time.time()
             try:
+                self.check()
                 res = await self.step(s)
             except Exception as e:
                 out.append({"i": i, "step": s, "ok": False, "ms": round((time.time() - st) * 1000), "error": f"{type(e).__name__}: {e}"})
@@ -158,7 +171,10 @@ class Runner:
             if res is not None:
                 rec["result"] = res
             out.append(rec)
-        screen = None
+        end = {"screen": None}
         if final_snapshot:
-            screen = self.last.get("text") if not self.dirty else await self.snapshot()
-        return {"ok": True, "steps": out, "ms": round((time.time() - t0) * 1000), "screen": screen}
+            try:
+                end["screen"] = self.last.get("text") if not self.dirty else await self.snapshot()
+            except Exception as e:
+                end["screen_error"] = f"every step ran, but the last look failed ({type(e).__name__}: {e}); take a snapshot, do not run the script again"
+        return {"ok": True, "steps": out, "ms": round((time.time() - t0) * 1000), **end}

@@ -1,13 +1,16 @@
 import asyncio
 import collections
 import contextlib
+import contextvars
 import base64
 import hashlib
 import hmac
+import html
 import io
 import ipaddress
 import json
 import logging
+import math
 import os
 import time
 
@@ -28,7 +31,7 @@ from .directory import Directory
 from .gate import Gate
 from .phone import HumanNeeded, Phone
 from .prof import nap, span
-from .wda import MjpegStream, WdaError
+from .wda import MjpegStream, WdaError, gesture_secs
 
 log = logging.getLogger("iphone_cua")
 cfg = Config.load()
@@ -37,7 +40,7 @@ phone = Phone(cfg)
 directory = Directory()
 gate = Gate(on_end=lambda: _spawn_end(), power=lambda: phone.charging(), on_start=lambda: _spawn_start(), is_idle=lambda: _phone_idle())
 pmap = phonemap.PhoneMap()
-web = Web(phone.connect, release=phone.kill_bundle)
+web = Web(phone.connect, release=phone.kill_bundle, check=lambda: phone.check_session())
 app_versions = {}
 ax_ms_by_app = {}
 metrics = collections.deque(maxlen=200)
@@ -49,12 +52,20 @@ def consent_active():
     return gate.active() or not cfg.require_consent
 
 
-phone.allowed = lambda: consent_active()
+bound_session = contextvars.ContextVar("bound_session", default=None)
+
+
+def session_live():
+    return consent_active() and (not cfg.require_consent or bound_session.get() in (None, session_key()))
+
+
+phone.allowed = lambda: session_live()
 prewarm = {"task": None}
 
 
 async def _spawn_end():
-    asyncio.create_task(_end_session())
+    via, gate.ended_via = gate.ended_via, None
+    asyncio.create_task(_end_session(via))
 
 
 LOCKED_LIT = "iPhone is locked but its screen is"
@@ -234,9 +245,11 @@ async def keepalive_loop():
             await phone.close_screenshot()
         if cfg.runner_idle_s and phone.wda.base is not None and not act_lock.locked() \
                 and time.time() - keepalive["runner_used"] > cfg.runner_idle_s:
-            log.info("runner idle %ds; stopping it", cfg.runner_idle_s)
-            with contextlib.suppress(Exception):
-                await phone.stop_runner()
+            async with act_lock:
+                if phone.wda.base is not None and time.time() - keepalive["runner_used"] > cfg.runner_idle_s:
+                    log.info("runner idle %ds; stopping it", cfg.runner_idle_s)
+                    with contextlib.suppress(Exception):
+                        await phone.stop_runner()
         if not consent_active() or time.time() - keepalive["last_act"] > cfg.keepalive_idle_s:
             awake(False)
         if (not consent_active() and not act_lock.locked() and phone.wda.base is None
@@ -263,6 +276,7 @@ async def _prewarm_session():
     async with act_lock:
         if not consent_active() or runner_up():
             return
+        bound_session.set(session_key())
         _init_session()
         keepalive["last_act"] = keepalive["runner_used"] = time.time()
         if keepalive["task"] is None or keepalive["task"].done():
@@ -290,7 +304,7 @@ def on_lock_screen():
 
 
 async def ensure_ready(need_runner=True):
-    if not consent_active():
+    if not session_live():
         raise HumanNeeded("the session ended; stopped before touching the phone")
     was_idle = time.time() - keepalive["last_act"] > cfg.keepalive_idle_s or keepalive["awake"] is None
     before = keepalive["last_act"]
@@ -479,8 +493,8 @@ async def tap_fast(x, y, expect=None):
 
 
 async def drag_fast(x1, y1, x2, y2, secs=None, hold=None, until="settle", rest=False, lead_extra=0.0):
-    secs = cfg.drag_dur_s if secs is None else secs
-    hold = cfg.drag_hold_s if hold is None else hold
+    secs = gesture_secs(cfg.drag_dur_s if secs is None else secs)
+    hold = gesture_secs(cfg.drag_hold_s if hold is None else hold)
     wait = cfg.scroll_wait_s if until == "settle" else cfg.change_wait_s
     if cfg.tap_via == "runner":
         return await act_fast({"do": "drag", "from": [x1, y1], "to": [x2, y2], "dur": secs, "hold": hold, "until": until}, wait)
@@ -544,7 +558,27 @@ def full_targets():
     return compact(last["src"], max_items=5000, onscreen=False)
 
 
+def inside(rect, pt):
+    if not rect:
+        return False
+    x, y, w, h = rect
+    return x <= pt[0] <= x + w and y <= pt[1] <= y + h
+
+
+def guarded(args, pt, skip=()):
+    if args.get("guard") and pt is not None:
+        raw = "x" in args and "y" in args
+        for t in last["targets"].values():
+            if ((t["x"], t["y"]) == tuple(pt) or raw and inside(t.get("rect"), pt)) and t.get("type") not in skip:
+                scriptmod.refuse_risky(t)
+    return pt
+
+
 def resolve(args, prefer=()):
+    return guarded(args, _resolve(args, prefer), TEXT_TYPES if "text" in args else ())
+
+
+def _resolve(args, prefer=()):
     if "x" in args and "y" in args:
         return float(args["x"]), float(args["y"])
     lab = (args.get("label") or "").lower()
@@ -738,7 +772,7 @@ async def reveal(label, tries=12, ident=None, bars=False, top_first=False):
     return None
 
 
-async def walk_route(bundle, path):
+async def walk_route(bundle, path, guard=False):
     for step in directory.route(bundle, path):
         if step.get("url"):
             await phone.wda.open_url(step["url"])
@@ -751,6 +785,7 @@ async def walk_route(bundle, path):
         pt = await reveal(step.get("label"), ident=step.get("ident"), bars=step.get("in") in ("TabBar", "Toolbar", "NavigationBar"), top_first=True)
         if pt is None:
             raise KeyError(f"could not find {step.get('label')!r} on the way to {path!r}")
+        guarded({"guard": guard}, pt)
         if fast():
             await tap_fast(*pt)
             continue
@@ -794,7 +829,7 @@ async def find_new_app(app):
             directory.save_user_apps(apps)
     except Exception as e:
         log.info("app list refresh failed: %r", e)
-    if not consent_active():
+    if not session_live():
         raise HumanNeeded("the session ended; stopped before opening the app")
     bundle = directory.bundle_for(app)
     if not bundle:
@@ -823,7 +858,7 @@ async def op_open(args):
             await asyncio.sleep(0.6)
         await go_root()
         try:
-            await walk_route(bundle, path)
+            await walk_route(bundle, path, args.get("guard", False))
         except KeyError:
             log.info("route failed from current screen; relaunching app")
             await phone.wda.terminate(bundle)
@@ -831,7 +866,7 @@ async def op_open(args):
             if not fast():
                 await asyncio.sleep(1.0)
             await go_root()
-            await walk_route(bundle, path)
+            await walk_route(bundle, path, args.get("guard", False))
         return shown() if fast() else await snapshot()
     if fast():
         return shown()
@@ -1163,7 +1198,9 @@ async def act(op, args):
         return "closed"
     if op == "ax":
         await ensure_ready(False)
-        return quiet.ax_captions_text(await quiet.ax_captions(await phone.connect(), int(args.get("limit", 80))))
+        rsd = await phone.connect()
+        phone.check_session()
+        return quiet.ax_captions_text(await quiet.ax_captions(rsd, int(args.get("limit", 80))))
     need = use_runner(op, args)
     last["mode"] = "runner" if need else "quiet"
     last["unread"] = False
@@ -1201,12 +1238,12 @@ async def act(op, args):
                 if hit is None or (not hit.get("bar") and hit.get("type") != "Tab" and hit.get("ident") != "BackButton"
                                    and not (110 < hit["y"] < H - 120)):
                     raise KeyError(args["label"])
-                pt = (hit["x"], hit["y"])
+                pt = guarded(args, (hit["x"], hit["y"]))
             else:
                 pt = resolve(args)
         except KeyError:
             if args.get("label") and need:
-                pt = await reveal(args["label"])
+                pt = guarded(args, await reveal(args["label"]))
                 revealed = True
             elif (args.get("label") or args.get("id")) and not need:
                 await snapshot_quiet()
@@ -1228,11 +1265,11 @@ async def act(op, args):
                 if not hit:
                     raise
                 log.info("target moved; tapping it at its new spot once")
-                v = await tap_fast(hit["x"], hit["y"], expect=want)
+                v = await tap_fast(*guarded(args, (hit["x"], hit["y"])), expect=want)
             hit = scrolled and v.get("why") != "nav" and (content(), last.get("head")) == held and _match(last["targets"], want, None)
             if hit:
                 log.info("tap right after a scroll changed nothing; tapping %r once more", want)
-                await tap_fast(hit["x"], hit["y"], expect=want)
+                await tap_fast(*guarded(args, (hit["x"], hit["y"])), expect=want)
             return reply(args)
         last["tap_via"] = await phone.smart_tap(*pt) if need else (await phone.tap_pt(*pt), "hid")[1]
     elif op == "double_tap":
@@ -1338,6 +1375,8 @@ async def act(op, args):
         if need:
             await w.terminate(bundle)
             return "ok"
+        await phone.connect()
+        phone.check_session()
         return {"killed_pid": await phone.kill_bundle(bundle)}
     elif op == "do":
         return await run_shortcut(args["name"], args)
@@ -1416,6 +1455,7 @@ class RouteCtx:
         pt = await reveal(label, ident=ident, bars=bars)
         if pt is None:
             return False
+        guarded({"guard": True}, pt)
         if fast():
             await tap_fast(*pt)
             return True
@@ -1424,7 +1464,7 @@ class RouteCtx:
         return True
 
     async def type(self, text, into):
-        a = {"text": text, "label": into, "clear": True} if into else {"text": text, "clear": True}
+        a = {"text": text, "clear": True, "guard": True, **({"label": into} if into else {})}
         await (op_type_fast(a) if fast() else op_type_runner(a))
 
 
@@ -1437,12 +1477,12 @@ async def web_run(step):
     try:
         return await web.run(step)
     finally:
-        if not consent_active():
+        if not session_live():
             await web.close()
 
 
 async def run_script(steps, final_snapshot=True):
-    r = scriptmod.Runner(act, snapshot, last, web=web_run, route=run_route_path)
+    r = scriptmod.Runner(act, snapshot, last, web=web_run, route=run_route_path, check=phone.check_session)
     return await r.run(steps, final_snapshot)
 
 
@@ -1495,35 +1535,70 @@ VALID_OPS = frozenset((
 ))
 
 
+REPEATABLE = frozenset(("open", "home", "snapshot", "read", "find", "tree", "items", "screenshot", "runner_start", "terminate"))
+
+
+def touches():
+    return phone.moves + phone.wda.moves
+
+
+async def json_body(request: Request):
+    raw = await request.body()
+    try:
+        body = json.loads(raw) if raw else {}
+    except ValueError:
+        return None
+    return body if isinstance(body, dict) else None
+
+
+def finite(v):
+    v = float(v)
+    if not math.isfinite(v):
+        raise ValueError("not a finite number")
+    return v
+
+
+def bad_request(why):
+    return JSONResponse({"ok": False, "error": why}, 400)
+
+
 async def api_act(request: Request):
     if not is_agent(request):
         return JSONResponse({"error": "forbidden"}, 403)
-    body = await request.json()
+    body = await json_body(request)
+    if body is None:
+        return bad_request("the body must be a JSON object")
     op = body.get("op")
     args = body.get("args") or {}
-    if op not in VALID_OPS:
+    if not isinstance(args, dict):
+        return bad_request("args must be a JSON object")
+    if not isinstance(op, str) or op not in VALID_OPS:
         return JSONResponse({"ok": False, "error": f"unknown op {op!r}"}, 400)
     if op not in ("status", "automation_ui") and not consent_active():
         if gate.mode == "always":
-            req, push = await gate.request(body.get("agent") or "agent", body.get("reason") or f"auto:{op}", cfg.consent_minutes_default)
+            req, push = await gate.request(str(body.get("agent") or "agent"), str(body.get("reason") or f"auto:{op}"), cfg.consent_minutes_default)
             if req["status"] == "busy":
                 return busy_reply(push.get("why"))
         else:
             return JSONResponse({"error": "no consent", "hint": "call request_session and ask the owner to tap Allow on the phone"}, 403)
     t0 = time.time()
     pr = prof.start()
+    bound = bound_session.set(session_key())
     try:
         if op in ("sysmon", "probe", "status", "automation_ui", "config"):
             out = await act(op, args)
         else:
             async with act_lock:
-                if op not in ("status", "automation_ui") and not consent_active():
+                if not session_live():
                     return JSONResponse({"error": "no consent", "hint": "call request_session and ask the owner to tap Allow on the phone"}, 403)
+                touched = touches()
                 try:
                     out = await act(op, args)
                 except WdaError as e:
                     if "not reachable" not in str(e) or op in ("type", "do"):
                         raise
+                    if op not in REPEATABLE and touches() != touched:
+                        raise WdaError(f"{e}; part of this {op} may have reached the phone, so it was not repeated. Take a snapshot first") from e
                     log.info("runner went away mid-call; restarting and retrying %s", op)
                     out = await act(op, args)
         ps = prof.summary(pr)
@@ -1533,22 +1608,32 @@ async def api_act(request: Request):
         return JSONResponse({"ok": False, "error": f"needs the owner: {e}"}, 409)
     except Exception as e:
         log.exception("act failed")
-        if "dial plane is closed" in str(e):
+        if "dial plane is closed" in str(e) and phone.tunnel_gone():
             await phone.reset_tunnel(str(e))
         return JSONResponse({"ok": False, "error": f"{type(e).__name__}: {e}"}, 500)
+    finally:
+        bound_session.reset(bound)
 
 
 async def api_request_session(request: Request):
     if not is_agent(request):
         return JSONResponse({"error": "forbidden"}, 403)
-    body = await request.json() if await request.body() else {}
-    minutes = int(body.get("minutes", cfg.consent_minutes_default))
-    req, push = await gate.request(body.get("agent", "agent"), body.get("reason", ""), minutes, body.get("propose_at"))
+    body = await json_body(request)
+    if body is None:
+        return bad_request("the body must be a JSON object")
+    try:
+        minutes = int(finite(body.get("minutes", cfg.consent_minutes_default)))
+        at = None if body.get("propose_at") is None else finite(body["propose_at"])
+    except (TypeError, ValueError):
+        return bad_request("minutes and propose_at must be numbers")
+    req, push = await gate.request(str(body.get("agent") or "agent"), str(body.get("reason") or ""), minutes, at)
     url = f"http://{cfg.consent_host}:{cfg.daemon_port}/consent"
     if req["status"] == "busy":
         return busy_reply(push.get("why"), req["id"])
     if consent_active():
         return JSONResponse({"ok": True, "state": "active", "rid": req["id"], "until": gate.session["until"] if gate.session else None})
+    if req["status"] in ("denied", "cancelled", "expired"):
+        return JSONResponse({"ok": False, "state": req["status"], "rid": req["id"]})
     if req["status"] == "proposed":
         return JSONResponse({"ok": True, "state": "proposed", "rid": req["id"], "start": req["start"], "notified": bool(push.get("sent")),
                              "message": "The owner can accept, decline or start now; wait with iphone_wait_for_consent(rid, follow=True)."})
@@ -1561,7 +1646,10 @@ async def api_request_session(request: Request):
 async def api_wait_consent(request: Request):
     if not is_agent(request):
         return JSONResponse({"error": "forbidden"}, 403)
-    secs = min(float(request.query_params.get("secs", 60)), 600)
+    try:
+        secs = min(finite(request.query_params.get("secs", 60)), 600)
+    except ValueError:
+        return bad_request("secs must be a number")
     rid = request.query_params.get("rid")
     follow = request.query_params.get("follow") in ("1", "true")
     end = time.monotonic() + secs
@@ -1663,7 +1751,7 @@ async def consent_page(request: Request):
     state = (f"Active until {time.strftime('%I:%M %p', time.localtime(gate.session['until']))}" if gate.active()
              else ("An agent is asking for access." if p else "No request pending."))
     reason = f"{p.get('agent', '')}: {p.get('reason', '')}" if p else ""
-    return HTMLResponse(PAGE.replace("{state}", state).replace("{reason}", reason).replace("{nonce}", p.get("id", "")))
+    return HTMLResponse(PAGE.replace("{state}", state).replace("{nonce}", p.get("id", "")).replace("{reason}", html.escape(reason)))
 
 
 async def consent_allow(request: Request):
@@ -1685,7 +1773,7 @@ async def consent_revoke(request: Request):
     return HTMLResponse("<meta name=viewport content='width=device-width'><h2>Agent stopped</h2><a href=/consent>back</a>")
 
 
-async def _end_session():
+async def _end_session(via="agent"):
     t = prewarm["task"]
     if t and not t.done():
         t.cancel()
@@ -1693,7 +1781,6 @@ async def _end_session():
             await t
     prewarm["task"] = None
     awake(False)
-    by_owner = bool(gate.log) and gate.log[-1].get("via") in ("app", "web")
     with contextlib.suppress(Exception):
         await web.close()
     with contextlib.suppress(Exception):
@@ -1701,12 +1788,15 @@ async def _end_session():
     with contextlib.suppress(Exception):
         await pmap.flush(force=True)
     async with act_lock:
+        if gate.active():
+            log.info("a new session started before the cleanup; leaving it alone")
+            return
         if phone.rsd is not None:
             try:
                 await phone.stop_runner()
             except Exception:
                 log.exception("runner stop failed")
-            if not by_owner:
+            if via not in (None, "app", "web"):
                 with contextlib.suppress(Exception):
                     if not await phone.is_locked():
                         await phone.button("lock")
@@ -1824,14 +1914,20 @@ app = Starlette(routes=[
 ], lifespan=lifespan)
 
 
+GRACEFUL_STOP_S = 5
+
+
+def server_config(host, port):
+    return uvicorn.Config(app, host=host, port=port, log_level="warning", date_header=False, timeout_graceful_shutdown=GRACEFUL_STOP_S)
+
+
 def main():
     import faulthandler
     import signal
     faulthandler.register(signal.SIGUSR1, all_threads=True)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("pymobiledevice3").setLevel(logging.WARNING)
-    config = uvicorn.Config(app, host=cfg.daemon_host, port=cfg.daemon_port, log_level="warning", date_header=False)
-    server = IdleServer(config)
+    server = IdleServer(server_config(cfg.daemon_host, cfg.daemon_port))
     try:
         server.run()
     except KeyboardInterrupt:

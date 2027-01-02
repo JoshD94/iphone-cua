@@ -44,12 +44,24 @@ def _get(path, params=None, timeout=10.0):
                 raise
 
 
+def _send(op, args):
+    try:
+        r = client.post(f"{URL}/act", json={"op": op, "args": args})
+    except httpx.ConnectError:
+        return {}, "ERROR: the iphone-cua daemon is not reachable; nothing was done"
+    except httpx.TransportError as e:
+        return {}, f"ERROR: lost the iphone-cua daemon mid-call ({type(e).__name__}); the action may have run, take a snapshot first"
+    try:
+        d = r.json()
+    except ValueError:
+        return {}, f"ERROR: the daemon replied {r.status_code}: {r.text[:200]}"
+    return d, None if d.get("ok") else f"ERROR: {d.get('error')}" + (f" ({d.get('hint')})" if d.get("hint") else "")
+
+
 def _act(op, **args):
-    args = {k: v for k, v in args.items() if v is not None}
-    r = client.post(f"{URL}/act", json={"op": op, "args": args})
-    d = r.json()
-    if not d.get("ok"):
-        return f"ERROR: {d.get('error')}" + (f" ({d.get('hint')})" if d.get("hint") else "")
+    d, err = _send(op, {k: v for k, v in args.items() if v is not None})
+    if err:
+        return err
     res = d.get("result")
     return res if isinstance(res, str) else str(res)
 
@@ -94,9 +106,9 @@ def iphone_script(steps: list[dict]) -> str:
     {"web": {"goto": "https://example.com"}}, {"web": {"click": "More information"}},
     {"web": {"fill": "q", "text": "hello", "submit": true}}, {"web": {"read": true}}, {"web": {"eval": "return document.title"}}.
     Taps on send/post/pay/delete/purchase labels are refused; do those one at a time with iphone_tap after the owner says yes."""
-    r = client.post(f"{URL}/act", json={"op": "script", "args": {"steps": steps}}).json()
-    if not r.get("ok"):
-        return f"ERROR: {r.get('error')}"
+    r, err = _send("script", {"steps": steps})
+    if err:
+        return err
     res = r["result"]
     return json.dumps({k: v for k, v in res.items() if k != "screen"}, ensure_ascii=False) + "\n" + (res.get("screen") or "")
 
@@ -200,9 +212,9 @@ def iphone_find(label: str) -> str:
 @mcp.tool()
 def iphone_screenshot(scale: float = 0.4):
     """Screenshot as JPEG. Costs far more tokens than a snapshot; use only when layout or images matter."""
-    r = client.post(f"{URL}/act", json={"op": "screenshot", "args": {"scale": scale, "observe": False}}).json()
-    if not r.get("ok"):
-        return f"ERROR: {r.get('error')}"
+    r, err = _send("screenshot", {"scale": scale, "observe": False})
+    if err:
+        return err
     return Image(data=base64.b64decode(r["result"]["image_jpeg_b64"]), format="jpeg")
 
 

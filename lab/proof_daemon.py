@@ -33,7 +33,7 @@ from iphone_cua import daemon as D
 live = {"ok": False, "done": False}
 
 
-async def end_once():
+async def end_once(via=None):
     live["done"] = True
     D.awake(False)
     async with D.act_lock:
