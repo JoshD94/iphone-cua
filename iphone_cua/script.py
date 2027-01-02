@@ -87,6 +87,7 @@ class Runner:
                 if _label_hit(targets, label) is None:
                     await self.wait(label, float(s.get("timeout", 3)))
             elif "x" in args:
+                self.dirty = True
                 await self.fresh()
             for hit in (self.last["targets"].get(args.get("id")), _label_hit(self.last["targets"], label) if label else None):
                 refuse_risky(hit)

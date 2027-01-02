@@ -912,6 +912,42 @@ async def _():
         assert not r["ok"] and "refused" in r["steps"][-1]["error"] and not taps, (r, taps)
 
 
+async def raw_tap_after(*before):
+    send = {"a": {"id": "a", "label": "Send", "type": "Button", "x": 350, "y": 800, "rect": [310, 780, 80, 40]}}
+
+    async def snapshot():
+        d.last.update(targets=dict(send), rows=[], quiet=False, unread=False)
+        return "x"
+
+    async def ok(*a, **k):
+        return "ok"
+
+    async def ocr(*a, **k):
+        return {}
+    words = {"o1": {"id": "o1", "label": "Send", "type": "Text", "x": 350, "y": 800, "rect": [335, 793, 30, 14]}}
+    with screen(dict(SCREEN)) as taps, patched(d, snapshot=snapshot, web_run=ok, ax_ms_by_app={"slow.app": 900.0}), \
+            patched(d.phone, drag_pt=ok), patched(d.phone.wda, grab_mjpeg=ok), \
+            patched(quiet, ocr=ocr, ocr_targets=lambda *a: dict(words)):
+        d.last["app"] = "slow.app"
+        r = await d.run_script([*before, {"tap": {"x": 312, "y": 782}}], False)
+        assert r.get("failed_at") == len(before) and "refused" in r["steps"][-1]["error"] and not taps, (r, taps)
+
+
+@case("script: a raw x/y tap as the first step looks at the screen first, not at the last one read")
+async def _():
+    await raw_tap_after()
+
+
+@case("script: a raw x/y tap after a web step looks at the screen first")
+async def _():
+    await raw_tap_after({"web": {"click": "x"}})
+
+
+@case("script: a raw x/y tap after a swipe in a slow app checks real buttons, not the words OCR read")
+async def _():
+    await raw_tap_after({"swipe": "up"})
+
+
 @case("script: a risky word is caught before a comma or other punctuation, never inside a longer word")
 async def _():
     for label in ("Send", "Send, 2 photos", "send 3", "Delete: draft", "Pay\u2026", "Place order, $12", " Post\nnow"):
