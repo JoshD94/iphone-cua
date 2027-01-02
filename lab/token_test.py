@@ -20,6 +20,8 @@ gmod.APNS_FILE = tmp / "apns.json"
 from iphone_cua import daemon
 from iphone_cua import mcp_server
 
+logging.basicConfig(level=logging.ERROR, force=True)
+
 
 async def fake_end():
     pass

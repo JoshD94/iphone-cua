@@ -3,6 +3,7 @@ import tempfile
 from pathlib import Path
 
 from iphone_cua import rpdiscover
+from lab import clock
 
 
 async def serve(reply, delay=0.0):
@@ -19,7 +20,6 @@ async def serve(reply, delay=0.0):
 
 
 async def main():
-    import time
     rpdiscover.CACHE = Path(tempfile.mkdtemp()) / "rp_port.json"
     other, other_port = await serve(b"HTTP/1.1 400\r\n\r\n")
     slow, slow_port = await serve(b"HTTP/1.1 400\r\n\r\n", delay=1.5)
@@ -32,13 +32,13 @@ async def main():
     assert rpdiscover.cached("127.0.0.1") == rp_port
     assert (rpdiscover.CACHE.stat().st_mode & 0o777) == 0o600
     assert await rpdiscover.find_port("127.0.0.1") == rp_port
-    t0 = time.monotonic()
+    took = clock.stopwatch()
     assert await rpdiscover.find_port("127.0.0.1", configured=slow_port) == rp_port
-    assert time.monotonic() - t0 < 0.8
+    assert took() < 0.8
     other.close()
     slow.close()
     rp.close()
     print("rp port discovery ok")
 
 
-asyncio.run(main())
+clock.run(main())

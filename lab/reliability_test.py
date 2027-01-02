@@ -1,5 +1,6 @@
 import asyncio
 import contextlib
+import logging
 import os
 import pathlib
 import socket
@@ -22,6 +23,9 @@ from iphone_cua import script as smod
 from iphone_cua import wda as wmod
 from iphone_cua import web as webmod
 from iphone_cua.config import Config
+from lab import clock
+
+logging.basicConfig(level=logging.ERROR, force=True)
 
 gmod.STATE = tmp
 gmod.APNS_FILE = tmp / "apns.json"
@@ -198,7 +202,7 @@ def web_gate(**kw):
 
 
 def client(ip, **kw):
-    return TestClient(d.app, client=(ip, 5000), **kw)
+    return TestClient(d.app, client=(ip, 5000), **clock.TESTCLIENT, **kw)
 
 
 @case("consent page: agent text is shown as text, never as markup")
@@ -1070,9 +1074,9 @@ async def _():
     ph.runner_task = asyncio.create_task(Stubborn().run(None))
     await asyncio.sleep(0)
     with patched(pmod, RUNNER_STOP_S=0.05):
-        t0 = time.monotonic()
+        took = clock.stopwatch()
         await ph.stop_runner()
-        assert time.monotonic() - t0 < 1 and ph.runner_task is None
+        assert took() < 1 and ph.runner_task is None
 
 
 @case("runner: cancelling a stop is honoured")
@@ -1274,7 +1278,7 @@ while True:
     h = sys.stdin.buffer.read(4)
     if len(h) < 4: break
     b = sys.stdin.buffer.read(struct.unpack(">I", h)[0]).decode()
-    if b == "slow": time.sleep(0.3)
+    if b == "slow": time.sleep(0.1)
     if b == "hang": time.sleep(60)
     print(json.dumps({"items": [], "got": b, "pad": "x" * (200000 if b == "big" else 0)}), flush=True)
 """
@@ -1294,7 +1298,7 @@ def fake_ocr():
 async def _():
     with fake_ocr():
         t = asyncio.create_task(quiet.ocr(b"slow"))
-        await asyncio.sleep(0.15)
+        await asyncio.sleep(0.05)
         t.cancel()
         await asyncio.wait({t})
         got = (await quiet.ocr(b"new"))["got"]
@@ -1311,7 +1315,7 @@ async def _():
 
 @case("OCR: a hung reader is bounded")
 async def _():
-    with fake_ocr(), patched(quiet, OCR_TIMEOUT_S=0.2):
+    with fake_ocr(), patched(quiet, OCR_TIMEOUT_S=0.05):
         try:
             await quiet.ocr(b"hang")
             raise AssertionError("no error")
@@ -1382,7 +1386,7 @@ async def _():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
-    with web_gate(), patched(d, GRACEFUL_STOP_S=0.2):
+    with web_gate(), patched(d, GRACEFUL_STOP_S=0.05):
         conf = d.server_config("127.0.0.1", port)
         srv = d.IdleServer(conf)
         task = asyncio.create_task(srv.serve())
@@ -1390,7 +1394,8 @@ async def _():
             await asyncio.sleep(0.01)
         async with httpx.AsyncClient() as c:
             wait = asyncio.create_task(c.get(f"http://127.0.0.1:{port}/session/wait", params={"secs": 600}))
-            await asyncio.sleep(0.2)
+            while not srv.server_state.tasks:
+                await asyncio.sleep(0.01)
             srv.should_exit = True
             done, _ = await asyncio.wait({task}, timeout=2)
             srv.force_exit = True
@@ -1430,4 +1435,4 @@ async def main():
     os._exit(1 if bad else 0)
 
 
-asyncio.run(main())
+clock.run(main())

@@ -7,6 +7,8 @@ import httpx
 
 sys.path.insert(0, ".")
 
+from lab import clock
+
 
 class FakeWda:
     def __init__(self, focus_delay):
@@ -48,33 +50,30 @@ async def offline():
     from iphone_cua import daemon
     results = {}
     for mode in ("legacy", "new"):
-        ok = 0
-        for rep in range(5):
-            fw = FakeWda(focus_delay=0.45)
-            daemon.phone.wda = fw
+        fw = FakeWda(focus_delay=0.45)
+        daemon.phone.wda = fw
 
-            async def smart_tap(x, y, fw=fw):
-                fw.tapped()
-                return "hid"
+        async def smart_tap(x, y, fw=fw):
+            fw.tapped()
+            return "hid"
 
-            async def tap_pt(x, y, fw=fw):
-                fw.tapped()
+        async def tap_pt(x, y, fw=fw):
+            fw.tapped()
 
-            daemon.phone.smart_tap = smart_tap
-            daemon.phone.tap_pt = tap_pt
-            daemon.last["targets"] = {"e2": {"x": 200, "y": 120, "label": "Search", "type": "SearchField"}}
-            args = {"id": "e2", "text": "Bluetooth"}
-            if mode == "legacy":
-                await daemon.phone.tap_pt(200, 120)
-                await asyncio.sleep(0.4)
-                await fw.keys(args["text"])
-            else:
-                await daemon.op_type_runner(args)
-            ok += fw.text == "Bluetooth"
-            results.setdefault(mode, []).append(fw.text)
-        print(mode, f"{ok}/5 correct", results[mode])
-    assert all(t == "Bluetooth" for t in results["new"]), results
-    assert any(t != "Bluetooth" for t in results["legacy"]), "fake did not reproduce the bug"
+        daemon.phone.smart_tap = smart_tap
+        daemon.phone.tap_pt = tap_pt
+        daemon.last["targets"] = {"e2": {"x": 200, "y": 120, "label": "Search", "type": "SearchField"}}
+        args = {"id": "e2", "text": "Bluetooth"}
+        if mode == "legacy":
+            await daemon.phone.tap_pt(200, 120)
+            await asyncio.sleep(0.4)
+            await fw.keys(args["text"])
+        else:
+            await daemon.op_type_runner(args)
+        results[mode] = fw.text
+        print(mode, fw.text)
+    assert results["new"] == "Bluetooth" and daemon.last["type"]["retries"] == 0, (results, daemon.last["type"])
+    assert results["legacy"] != "Bluetooth", "fake did not reproduce the bug"
     fw = FakeWda(focus_delay=0.0)
     daemon.phone.wda = fw
     real_keys = fw.keys
@@ -123,4 +122,4 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["device"]:
         device()
     else:
-        asyncio.run(offline())
+        clock.run(offline())

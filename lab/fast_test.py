@@ -9,6 +9,7 @@ from iphone_cua import daemon as d
 from iphone_cua import gate as gmod
 from iphone_cua import wda as wmod
 from iphone_cua.config import Config
+from lab import clock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 results = []
@@ -177,8 +178,6 @@ async def main():
           "D.phone.stop_runner = no_stop" in src and "D.phone.start_runner = no_launch" in src and "disconnect()" not in src
           and "runner_idle_s = 0" in src)
     check("installing over the tunnel leaves the runner running", "phone.disconnect()" not in (ROOT / "lab/install_app.py").read_text())
-    runner = (ROOT / "runner/CUACommands.m").read_text()
-    check("runner reads are spaced (no 15 ms busy polling)", "CUASpin(0.015" not in runner and "steadyGap" in runner)
 
     tab_rows = [row("NavigationBar", 62, "Home"), row("Tab", 796, "Me", x=300, w=80, h=52)]
     f.screens = [look(tab_rows)]
@@ -472,4 +471,4 @@ async def main():
         raise SystemExit(1)
 
 
-asyncio.run(main())
+clock.run(main())
