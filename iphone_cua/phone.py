@@ -44,8 +44,10 @@ REMOTE_LOCKDOWN = "com.apple.mobile.lockdown.remote.trusted"
 RUNNER_STOP_S = 5.0
 PAD_WAIT_S = 3.5
 PAD_POLL_S = 0.3
+PAD_FAST_S = 2.6
+PAD_READ_S = 2.0
 PAD_SETTLE_S = 0.4
-QUICK_READ_S = 0.6
+QUICK_READ_S = 1.5
 RUNNER_POLL_S = 0.1
 BLIND_LIMIT_S = 10.0
 PROMPT_HUMAN = "the phone shows 'Enable UI Automation' and asks for the passcode; the owner enters it on the phone, then retry"
@@ -295,8 +297,8 @@ class Phone:
         n = head.split(", ")[-1]
         return int(n) if sep and "values entered" in tail and n.isdecimal() else None
 
-    async def entered_count(self, timeout=2.0):
-        for n in (4, 16, 16):
+    async def entered_count(self, timeout=2.0, tries=(4, 16, 16)):
+        for n in tries:
             caps = await self.captions(n, timeout=timeout, stop_if=lambda c: self._entered(c) is not None)
             if caps and self._entered(caps[-1]) is not None:
                 return self._entered(caps[-1])
@@ -305,12 +307,15 @@ class Phone:
         return None
 
     async def _pad_count(self, secs):
-        end = time.time() + secs
+        t0 = time.time()
+        fast_end = t0 + min(secs, PAD_FAST_S)
+        end = t0 + secs
         while time.time() < end:
-            n = await self.entered_count(timeout=PAD_POLL_S)
+            timeout = PAD_POLL_S if time.time() < fast_end else PAD_READ_S
+            n = await self.entered_count(timeout=timeout, tries=(16,))
             if n is not None:
                 return n
-        return None
+        return await self.entered_count(timeout=PAD_READ_S, tries=(16,))
 
     async def _quick_count(self):
         if self._ax is None or not self._quick_reads:
