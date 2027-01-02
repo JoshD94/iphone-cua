@@ -42,3 +42,23 @@ async def nap(secs):
 
 def summary(d):
     return {k: v for k, v in d.items() if not k.endswith("#")} | {"calls": {k[:-1]: v for k, v in d.items() if k.endswith("#")}}
+
+
+class Laps:
+    def __init__(self):
+        self.t0 = self.last = time.monotonic()
+        self.secs = {}
+
+    def lap(self, name):
+        now = time.monotonic()
+        self.secs[name] = self.secs.get(name, 0.0) + now - self.last
+        self.last = now
+
+    def total(self):
+        return self.last - self.t0
+
+    def stages(self):
+        return {k: round(v, 2) for k, v in self.secs.items()}
+
+    def line(self):
+        return ", ".join(f"{k} {v:.2f}" for k, v in self.secs.items())

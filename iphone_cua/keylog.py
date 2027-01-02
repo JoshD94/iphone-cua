@@ -6,7 +6,8 @@ from pymobiledevice3.services.os_trace import OsTraceService
 PROMPT_PROC = "LocalAuthenticationUIService"
 KEY_NOTE = "(1008)"
 TUI_KEY = "-[TUIKeyboardInputManagerMux forwardInvocation:]"
-APPEARED = "viewDidAppear"
+APPEARED = ("PasscodeViewController", "viewDidAppear")
+SETUP_S = 1.0
 
 
 class KeyLog:
@@ -66,7 +67,7 @@ class KeyLog:
             self.events += 1
             self.flowing.set()
             msg = e.message or ""
-            if APPEARED in msg:
+            if all(w in msg for w in APPEARED):
                 self.appeared.set()
             if msg.startswith("Did post notification.") and KEY_NOTE in msg:
                 self.ax_keys += 1
@@ -82,7 +83,10 @@ class KeyLog:
         except TimeoutError:
             return False
 
-    async def wait_ready(self, secs=1.5):
+    async def wait_ready(self, secs=1.5, seen_at=None):
+        # Why: the keypad finishes setting up within 0.9 s of the prompt showing; a log opened later never hears it.
+        if seen_at is not None:
+            secs = min(secs, max(0.0, seen_at + SETUP_S - time.time()))
         try:
             await asyncio.wait_for(self.appeared.wait(), secs)
             await asyncio.sleep(0.12)
