@@ -17,7 +17,7 @@ from starlette.testclient import TestClient
 
 from iphone_cua import daemon as d
 from iphone_cua import gate as gmod
-from iphone_cua import mcp_server, quiet
+from iphone_cua import quiet
 from iphone_cua import phone as pmod
 from iphone_cua import script as smod
 from iphone_cua import wda as wmod
@@ -1406,6 +1406,8 @@ async def _():
 
 @case("MCP: an unreachable daemon or a non-JSON reply is a readable error; a script keeps the consent hint")
 async def _():
+    from iphone_cua import mcp_server
+
     def down(r):
         raise httpx.ConnectError("refused")
     for fn, want in ((down, "daemon"), (lambda r: httpx.Response(500, text="Internal Server Error"), "500"),
@@ -1415,9 +1417,10 @@ async def _():
                 assert "ERROR" in out and want in out, out
 
 
-async def main():
+async def main(cases=None, exit_proc=True):
+    todo = CASES if cases is None else cases
     bad = 0
-    for name, limit, fn in CASES:
+    for name, limit, fn in todo:
         err = None
         t = asyncio.create_task(fn())
         done, _ = await asyncio.wait({t}, timeout=limit)
@@ -1431,8 +1434,11 @@ async def main():
             err = f"{type(t.exception()).__name__}: {t.exception()}"[:200]
         bad += err is not None
         print("FAIL" if err else "PASS", name, err or "")
-    print(f"reliability tests: {len(CASES) - bad}/{len(CASES)} passed", flush=True)
-    os._exit(1 if bad else 0)
+    if exit_proc:
+        print(f"reliability tests: {len(todo) - bad}/{len(todo)} passed", flush=True)
+        os._exit(1 if bad else 0)
+    return bad
 
 
-clock.run(main())
+if __name__ == "__main__":
+    clock.run(main())

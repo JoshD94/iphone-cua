@@ -1,7 +1,14 @@
 import asyncio
 import time
 
-from pymobiledevice3.services.os_trace import OsTraceService
+OsTraceService = None
+
+
+def _load_pmd():
+    global OsTraceService
+    if OsTraceService is None:
+        from pymobiledevice3.services.os_trace import OsTraceService as _ots
+        OsTraceService = _ots
 
 PROMPT_PROC = "LocalAuthenticationUIService"
 KEY_NOTE = "(1008)"
@@ -55,6 +62,8 @@ class KeyLog:
         self.changed.set()
 
     async def _run(self):
+        if OsTraceService is None:
+            _load_pmd()
         pids = await OsTraceService(self.rsd).get_pid_list()
         procs = pids.get("Payload", pids)
         matches = [int(k) for k, v in procs.items() if v.get("ProcessName") == self.proc]

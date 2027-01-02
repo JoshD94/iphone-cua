@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 import asyncio
 import contextlib
+from enum import IntEnum
 import io
 import json
 import logging
@@ -8,26 +11,99 @@ import tempfile
 import time
 from typing import Optional
 
-from pymobiledevice3.lockdown import create_using_remote, create_using_tcp, create_using_usbmux
-from pymobiledevice3.pair_records import get_preferred_pair_record
-from pymobiledevice3.remote import tunnel_service
-from pymobiledevice3.remote.core_device.device_info import DeviceInfoService
-from pymobiledevice3.remote.core_device.hid_service import (ASCII_TO_HID, DIGITIZER_EVENT_END, DIGITIZER_EVENT_POSITION,
-                                                            DIGITIZER_EVENT_START, HID_BUTTON_STATE_DOWN, HID_BUTTON_STATE_UP,
-                                                            KEY_LEFT_SHIFT, IndigoHIDService)
-from pymobiledevice3.remote.userspace_tunnel import TunnelProvider, UserspaceRsdTunnel
-from pymobiledevice3.services.accessibilityaudit import AccessibilityAudit, Direction
-from pymobiledevice3.services.dvt.instruments.dvt_provider import DvtProvider
-from pymobiledevice3.services.dvt.instruments.process_control import ProcessControl
-from pymobiledevice3.services.dvt.instruments.screenshot import Screenshot
-from pymobiledevice3.remote.core_device.app_service import AppServiceService
-from pymobiledevice3.services.power_assertion import PowerAssertionService
-from pymobiledevice3.services.dvt.testmanaged.xcuitest import TestConfig, XCUITestService
-
 from . import prof, rpdiscover
 from .config import STATE, Config, passcode
 from .keylog import KeyLog
 from .wda import Wda, gesture_secs
+
+DIGITIZER_EVENT_START = 0
+DIGITIZER_EVENT_POSITION = 1
+DIGITIZER_EVENT_END = 2
+HID_BUTTON_STATE_DOWN = 1
+HID_BUTTON_STATE_UP = 2
+KEY_LEFT_SHIFT = 225
+ASCII_TO_HID = {
+    "a": (4, False), "A": (4, True), "b": (5, False), "B": (5, True), "c": (6, False), "C": (6, True),
+    "d": (7, False), "D": (7, True), "e": (8, False), "E": (8, True), "f": (9, False), "F": (9, True),
+    "g": (10, False), "G": (10, True), "h": (11, False), "H": (11, True), "i": (12, False), "I": (12, True),
+    "j": (13, False), "J": (13, True), "k": (14, False), "K": (14, True), "l": (15, False), "L": (15, True),
+    "m": (16, False), "M": (16, True), "n": (17, False), "N": (17, True), "o": (18, False), "O": (18, True),
+    "p": (19, False), "P": (19, True), "q": (20, False), "Q": (20, True), "r": (21, False), "R": (21, True),
+    "s": (22, False), "S": (22, True), "t": (23, False), "T": (23, True), "u": (24, False), "U": (24, True),
+    "v": (25, False), "V": (25, True), "w": (26, False), "W": (26, True), "x": (27, False), "X": (27, True),
+    "y": (28, False), "Y": (28, True), "z": (29, False), "Z": (29, True), "1": (30, False), "2": (31, False),
+    "3": (32, False), "4": (33, False), "5": (34, False), "6": (35, False), "7": (36, False), "8": (37, False),
+    "9": (38, False), "0": (39, False), "!": (30, True), "@": (31, True), "#": (32, True), "$": (33, True),
+    "%": (34, True), "^": (35, True), "&": (36, True), "*": (37, True), "(": (38, True), ")": (39, True),
+    " ": (44, False), "\t": (43, False), "\n": (40, False), "-": (45, False), "_": (45, True), "=": (46, False),
+    "+": (46, True), "[": (47, False), "{": (47, True), "]": (48, False), "}": (48, True), "\\": (49, False),
+    "|": (49, True), ";": (51, False), ":": (51, True), "'": (52, False), '"': (52, True), "`": (53, False),
+    "~": (53, True), ",": (54, False), "<": (54, True), ".": (55, False), ">": (55, True), "/": (56, False),
+    "?": (56, True),
+}
+
+
+class Direction(IntEnum):
+    Previous = 3
+    Next = 4
+    First = 5
+    Last = 6
+
+
+class _LazyTestConfig:
+    create_for = None
+
+
+create_using_remote = None
+create_using_tcp = None
+create_using_usbmux = None
+get_preferred_pair_record = None
+tunnel_service = None
+DeviceInfoService = None
+IndigoHIDService = None
+TunnelProvider = None
+UserspaceRsdTunnel = None
+AccessibilityAudit = None
+DvtProvider = None
+ProcessControl = None
+Screenshot = None
+AppServiceService = None
+PowerAssertionService = None
+TestConfig = _LazyTestConfig
+XCUITestService = None
+_PMD_LOADED = False
+
+
+def _load_pmd():
+    global _PMD_LOADED
+    if _PMD_LOADED:
+        return
+    from pymobiledevice3.lockdown import create_using_remote as _r, create_using_tcp as _t, create_using_usbmux as _u
+    from pymobiledevice3.pair_records import get_preferred_pair_record as _pr
+    from pymobiledevice3.remote import tunnel_service as _ts
+    from pymobiledevice3.remote.core_device.app_service import AppServiceService as _app
+    from pymobiledevice3.remote.core_device.device_info import DeviceInfoService as _di
+    from pymobiledevice3.remote.core_device.hid_service import IndigoHIDService as _hid
+    from pymobiledevice3.remote.userspace_tunnel import TunnelProvider as _tp, UserspaceRsdTunnel as _ut
+    from pymobiledevice3.services.accessibilityaudit import AccessibilityAudit as _ax, Direction as _dir
+    from pymobiledevice3.services.dvt.instruments.dvt_provider import DvtProvider as _dvt
+    from pymobiledevice3.services.dvt.instruments.process_control import ProcessControl as _pc
+    from pymobiledevice3.services.dvt.instruments.screenshot import Screenshot as _sc
+    from pymobiledevice3.services.dvt.testmanaged.xcuitest import TestConfig as _tc, XCUITestService as _xc
+    from pymobiledevice3.services.power_assertion import PowerAssertionService as _pa
+
+    g = globals()
+    for name, val in (
+        ("create_using_remote", _r), ("create_using_tcp", _t), ("create_using_usbmux", _u),
+        ("get_preferred_pair_record", _pr), ("tunnel_service", _ts), ("DeviceInfoService", _di),
+        ("IndigoHIDService", _hid), ("TunnelProvider", _tp), ("UserspaceRsdTunnel", _ut),
+        ("AccessibilityAudit", _ax), ("Direction", _dir), ("DvtProvider", _dvt),
+        ("ProcessControl", _pc), ("Screenshot", _sc), ("AppServiceService", _app),
+        ("PowerAssertionService", _pa), ("TestConfig", _tc), ("XCUITestService", _xc),
+    ):
+        if g.get(name) is None or (name == "TestConfig" and g.get(name) is _LazyTestConfig and getattr(_LazyTestConfig, "create_for", None) is None) or name == "Direction":
+            g[name] = val
+    _PMD_LOADED = True
 
 log = logging.getLogger("iphone_cua")
 DIGITS = {"1": (0, 0), "2": (0, 1), "3": (0, 2), "4": (1, 0), "5": (1, 1), "6": (1, 2),
@@ -189,6 +265,8 @@ class Phone:
         self.prompt_err = ""
 
     async def _lan_provider(self):
+        if get_preferred_pair_record is None or create_using_tcp is None or TunnelProvider is None or tunnel_service is None:
+            _load_pmd()
         rec = await get_preferred_pair_record(self.cfg.udid, STATE)
         ld = await create_using_tcp(self.cfg.lan_host, identifier=self.cfg.udid, pair_record=rec, autopair=False, keep_alive=True)
         self.lockdown = ld
@@ -212,6 +290,8 @@ class Phone:
             return await self._connect()
 
     async def _connect(self):
+        if UserspaceRsdTunnel is None:
+            _load_pmd()
         order = {"usb": ["usb"], "lan": ["lan"], "rp": ["rp"]}.get(self.cfg.transport, ["usb", "rp", "lan"])
         errors = []
         for t in order:
@@ -284,6 +364,8 @@ class Phone:
     async def captions(self, n=8, timeout=2.0, stop_if=None):
         if self._ax is not None:
             return await self._read_captions(self._ax, n, timeout, stop_if)
+        if AccessibilityAudit is None:
+            _load_pmd()
         ax = AccessibilityAudit(await self.connect())
         try:
             await ax.__aenter__()
@@ -338,6 +420,8 @@ class Phone:
     async def _open_ax(self):
         ax = None
         try:
+            if AccessibilityAudit is None:
+                _load_pmd()
             ax = AccessibilityAudit(self.rsd)
             return await asyncio.wait_for(ax.__aenter__(), OPEN_TIMEOUT_S)
         except BaseException as e:
@@ -405,8 +489,12 @@ class Phone:
 
     async def _open_reader(self):
         if self.transport == "rp":
+            if create_using_remote is None:
+                _load_pmd()
             svc = await self.rsd.start_lockdown_service(REMOTE_LOCKDOWN)
             return await create_using_remote(svc, identifier=self.cfg.udid)
+        if get_preferred_pair_record is None or create_using_tcp is None:
+            _load_pmd()
         rec = await get_preferred_pair_record(self.cfg.udid, STATE)
         return await create_using_tcp(self.cfg.lan_host, identifier=self.cfg.udid, pair_record=rec, autopair=False, keep_alive=True)
 
@@ -438,6 +526,8 @@ class Phone:
         if self.transport == "rp" and self.rsd is not None:
             return await self._read_shared(key="PasswordProtected")
         if self.lockdown is None or self.transport == "usb":
+            if create_using_usbmux is None:
+                _load_pmd()
             ld = await create_using_usbmux(serial=self.cfg.udid)
             try:
                 return await ld.get_value(key="PasswordProtected")
@@ -461,6 +551,8 @@ class Phone:
                 await self.connect()
             v = await self._read_shared(domain="com.apple.mobile.battery")
         else:
+            if create_using_usbmux is None:
+                _load_pmd()
             ld = await create_using_usbmux(serial=self.cfg.udid)
             try:
                 v = await ld.get_value(domain="com.apple.mobile.battery")
@@ -496,6 +588,8 @@ class Phone:
         if self.hid_idle() or link_closed(self._hid_svc):
             await self.close_hid()
         if self._hid_svc is None:
+            if IndigoHIDService is None:
+                _load_pmd()
             t0 = time.time()
             self._hid_svc = await opened(IndigoHIDService(await self.connect()))
             self.timings["hid_connect_s"] = round(time.time() - t0, 2)
@@ -539,6 +633,8 @@ class Phone:
     async def backlight(self):
         try:
             async with prof.span("backlight"):
+                if DeviceInfoService is None:
+                    _load_pmd()
                 rsd = await self.connect()
                 async with asyncio.timeout(READ_TIMEOUT_S), DeviceInfoService(rsd) as d:
                     v = (await d.get_display_info()).get("backlightState")
@@ -648,6 +744,8 @@ class Phone:
                     if self.sc_idle():
                         await self.close_screenshot()
                     if self._sc is None:
+                        if DvtProvider is None or Screenshot is None:
+                            _load_pmd()
                         dvt = await opened(DvtProvider(await self.connect()))
                         try:
                             sc = await opened(Screenshot(dvt))
@@ -911,6 +1009,8 @@ class Phone:
             self.runner_task = None
         if self.runner_task and not self.runner_task.done():
             self.runner_task.cancel()
+        if TestConfig is None or getattr(TestConfig, "create_for", None) is None:
+            _load_pmd()
         cfg, locked = await asyncio.gather(
             TestConfig.create_for(rsd, runner_bundle_id=self.cfg.runner_bundle),
             self.is_locked(),
@@ -941,6 +1041,8 @@ class Phone:
 
     def _spawn_runner(self, rsd, cfg):
         self.check_session()
+        if XCUITestService is None:
+            _load_pmd()
         self.runner_task = asyncio.create_task(XCUITestService(rsd).run(cfg), name="xctrunner")
         self.runner_task.add_done_callback(self._runner_ended)
         self.runner_launched = time.time()
@@ -1086,6 +1188,8 @@ class Phone:
         return False
 
     async def kill_bundle(self, bundle):
+        if DvtProvider is None or ProcessControl is None:
+            _load_pmd()
         async with DvtProvider(await self.connect()) as dvt, ProcessControl(dvt) as pc:
             pid = await pc.process_identifier_for_bundle_identifier(bundle)
             if pid:
@@ -1096,12 +1200,16 @@ class Phone:
         pids = [p["pid"] for p in await self.processes(RUNNER_EXE)]
         if not pids:
             return None
+        if DvtProvider is None or ProcessControl is None:
+            _load_pmd()
         async with DvtProvider(await self.connect()) as dvt, ProcessControl(dvt) as pc:
             for pid in pids:
                 await pc.kill(pid)
         return pids
 
     async def processes(self, *needles):
+        if AppServiceService is None:
+            _load_pmd()
         async with AppServiceService(await self.connect()) as svc:
             procs = await svc.list_processes()
         out = []
@@ -1115,6 +1223,8 @@ class Phone:
         procs = await self.processes("AutomationModeUI")
         if not procs:
             return []
+        if DvtProvider is None or ProcessControl is None:
+            _load_pmd()
         async with DvtProvider(await self.connect()) as dvt, ProcessControl(dvt) as pc:
             for p in procs:
                 await pc.kill(p["pid"])
@@ -1146,12 +1256,16 @@ class Phone:
 
     async def launch_app(self, bundle):
         self.check_session()
+        if AppServiceService is None:
+            _load_pmd()
         async with prof.span("launch"):
             async with AppServiceService(await self.connect()) as svc:
                 self.check_session()
                 return await svc.launch_application(bundle, kill_existing=False)
 
     async def hold_awake(self, secs=60):
+        if PowerAssertionService is None:
+            _load_pmd()
         async with PowerAssertionService(await self.connect()) as pa:
             async with pa.create_power_assertion("PreventUserIdleDisplaySleep", "iphone-cua", secs):
                 await asyncio.sleep(secs)

@@ -30,12 +30,22 @@ class Wda:
         self.cfg = cfg
         self.base = None
         self.sid = None
-        self.client = httpx.AsyncClient(timeout=httpx.Timeout(30, connect=3))
+        self._client = None
         self.last = {}
         self.ok_at = 0.0
         self.has_cua = None
         self.moves = 0
         self.check = lambda: None
+
+    @property
+    def client(self):
+        if self._client is None:
+            self._client = httpx.AsyncClient(timeout=httpx.Timeout(30, connect=3))
+        return self._client
+
+    @client.setter
+    def client(self, value):
+        self._client = value
 
     async def ping(self):
         async with prof.span("ping"):

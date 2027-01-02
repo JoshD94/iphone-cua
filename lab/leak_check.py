@@ -16,6 +16,9 @@ PATTERNS = {
 SKIP = {"lab/leak_check.py"}
 
 
+PATTERNS_ANY = re.compile("|".join(f"(?:{rx.pattern})" for rx in PATTERNS.values()))
+
+
 def words():
     p = HOME / "private-words.txt"
     if not p.exists():
@@ -25,7 +28,9 @@ def words():
 
 def main():
     files = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
-    private = [re.compile(re.escape(w), re.I) for w in words()]
+    ws = words()
+    private = [re.compile(re.escape(w), re.I) for w in ws]
+    private_any = re.compile("|".join(re.escape(w) for w in ws), re.I) if ws else None
     hits = []
     for f in files:
         if f in SKIP:
@@ -34,13 +39,19 @@ def main():
             text = (ROOT / f).read_text(errors="ignore")
         except (IsADirectoryError, FileNotFoundError):
             continue
+        has_pat = PATTERNS_ANY.search(text) is not None
+        has_priv = private_any is not None and private_any.search(text) is not None
+        if not has_pat and not has_priv:
+            continue
         for n, line in enumerate(text.splitlines(), 1):
-            for name, rx in PATTERNS.items():
-                if rx.search(line):
-                    hits.append(f"{f}:{n}: {name}")
-            for rx in private:
-                if rx.search(line):
-                    hits.append(f"{f}:{n}: private word")
+            if has_pat and PATTERNS_ANY.search(line):
+                for name, rx in PATTERNS.items():
+                    if rx.search(line):
+                        hits.append(f"{f}:{n}: {name}")
+            if has_priv and private_any.search(line):
+                for rx in private:
+                    if rx.search(line):
+                        hits.append(f"{f}:{n}: private word")
     for h in hits:
         print(h)
     print(f"leak check: {len(files)} files, {len(private)} private words, {len(hits)} hits")
