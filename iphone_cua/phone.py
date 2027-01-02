@@ -282,9 +282,12 @@ class Phone:
     async def captions(self, n=8, timeout=2.0, stop_if=None):
         if self._ax is not None:
             return await self._read_captions(self._ax, n, timeout, stop_if)
-        rsd = await self.connect()
-        async with AccessibilityAudit(rsd) as ax:
+        ax = AccessibilityAudit(await self.connect())
+        try:
+            await ax.__aenter__()
             return await self._read_captions(ax, n, timeout, stop_if)
+        finally:
+            await self._close_ax(ax)
 
     @staticmethod
     def _entered(caption):
@@ -795,7 +798,7 @@ class Phone:
                 raise HumanNeeded(f"digit {i} did not register; stopped before submitting")
         return await self._submit(code, lambda: self.tap_pt(*keys[code[-1]]), t0)
 
-    async def _unlock_hid(self, code, t0, first=None):
+    async def _unlock_hid(self, code, t0):
         opening = asyncio.create_task(self._open_ax()) if self.rsd is not None else None
         self._quick_reads = True
         try:
@@ -811,8 +814,6 @@ class Phone:
                 if entered == 0:
                     # Why: no phone log shows a keypad taking a tap this early, and the owner may start typing meanwhile.
                     await asyncio.sleep(PAD_SETTLE_S)
-                    if first is not None:
-                        await first
                     entered = await self._confirm_count(0)
                     self.lap("settle")
                 if entered == 0:
@@ -853,7 +854,7 @@ class Phone:
                 return {"state": "unlocked", "s": self.timings["unlock_s"]}
         raise HumanNeeded("unlock not confirmed after submitting; the owner must unlock by hand")
 
-    async def unlock(self, first=None):
+    async def unlock(self):
         with self._clock("unlock"):
             t0 = time.time()
             locked = await self.is_locked()
@@ -863,7 +864,7 @@ class Phone:
             code = await self._take_passcode()
             if await self.runner_alive():
                 return await self._unlock_wda(code, t0)
-            return await self._unlock_hid(code, t0, first)
+            return await self._unlock_hid(code, t0)
 
     async def runner_alive(self):
         return await self.wda.ping()
@@ -905,19 +906,15 @@ class Phone:
             self.runner_task = None
         if self.runner_task and not self.runner_task.done():
             self.runner_task.cancel()
-        setup = asyncio.create_task(TestConfig.create_for(rsd, runner_bundle_id=self.cfg.runner_bundle))
-        setup.add_done_callback(lambda t: t.cancelled() or t.exception())
-        try:
-            locked = await self.is_locked()
-            self.lap("lock")
-            if locked:
-                await self.unlock(first=setup)
-            cfg = await setup
-        finally:
-            setup.cancel()
+        cfg, locked = await asyncio.gather(
+            TestConfig.create_for(rsd, runner_bundle_id=self.cfg.runner_bundle),
+            self.is_locked(),
+        )
         self.lap("config")
         if self.cfg.wda_bind_ip:
             cfg.runner_app_env = {"USE_IP": self.cfg.wda_bind_ip}
+        if locked:
+            await self.unlock()
         hold = asyncio.create_task(self.hold_awake(60))
         try:
             return await self._launch(rsd, cfg, t0, answered)

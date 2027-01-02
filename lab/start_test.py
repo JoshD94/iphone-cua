@@ -97,7 +97,7 @@ class SimPhone:
         self.wrong = 0
         self.spawns = 0
         self.kills = 0
-        self.links = 0
+        self.links = set()
         self.bumps = self.clears = 0
 
     def now(self):
@@ -236,16 +236,26 @@ def services(sim):
             pass
 
         async def __aenter__(self):
-            if self.opening:
-                await sim.spend(self.opening)
-            sim.links += 1
+            sim.links.add(self)
+            try:
+                if self.opening:
+                    await sim.spend(self.opening)
+            except BaseException:
+                self.open_cancelled()
+                raise
             return self
 
+        def open_cancelled(self):
+            sim.links.discard(self)
+
         async def __aexit__(self, *a):
-            sim.links -= 1
+            sim.links.discard(self)
 
     class Ax(Service):
         opening = "ax_open"
+
+        def open_cancelled(self):
+            sim.mark("ax_left_open")
 
         async def move_focus_and_wait(self, way, timeout=5.0):
             return types.SimpleNamespace(caption=await sim.move(way, timeout))
@@ -289,6 +299,10 @@ def services(sim):
                 raise ConnectionError("screenshot service went away")
             return PNG[sim.view == "prompt"]
 
+    class Power(Service):
+        def create_power_assertion(self, *a):
+            return Service()
+
     class Runner(Service):
         async def run(self, cfg):
             await sim.run_runner()
@@ -317,7 +331,7 @@ def services(sim):
             return types.SimpleNamespace(runner_app_env=None)
 
     return {"AccessibilityAudit": Ax, "IndigoHIDService": Hid, "DeviceInfoService": Display, "DvtProvider": Dvt,
-            "Screenshot": Shot, "XCUITestService": Runner, "TestConfig": TestConfig}, Trace
+            "Screenshot": Shot, "PowerAssertionService": Power, "XCUITestService": Runner, "TestConfig": TestConfig}, Trace
 
 
 class SimRsd:
@@ -388,7 +402,7 @@ def on_phone(fn, **knobs):
         pmod.create_using_remote = reopened
         pmod.passcode = lambda: sim.code
         ph.rsd, ph.transport, ph.guard = SimRsd(sim), "rp", SimGuard(sim)
-        ph.wda.ping, ph.hold_awake, ph.kill_runner_procs = ping, asyncio.sleep, killed
+        ph.wda.ping, ph.kill_runner_procs = ping, killed
         ph.passcode_left = ph.prompt_left = 1
         sim.logs = log.lines
         sim.mark("start")
@@ -411,6 +425,13 @@ def case(name, **knobs):
         CASES.append((name, knobs, fn))
         return fn
     return wrap
+
+
+async def leaked(ph, sim):
+    await asyncio.sleep(3)
+    await ph.close_hid()
+    await ph.close_screenshot()
+    return [type(link).__name__ for link in sim.links]
 
 
 async def refused(coro):
@@ -501,20 +522,44 @@ def reads_after(sim, event, n):
     return sum(t > sim.at(event, n) for t, _, _ in sim.moves)
 
 
-@case("a runner that is not installed fails before any digit is typed", config_error=RuntimeError("not installed"))
-async def _(ph, sim):
+async def lookup_fails(ph, sim):
     try:
         await ph.start_runner()
         raise AssertionError("started")
     except RuntimeError as e:
         assert "not installed" in str(e), e
+
+
+@case("a runner that is not installed fails before any digit is typed, and the passcode entry is not spent",
+      config_error=RuntimeError("not installed"))
+async def _(ph, sim):
+    await lookup_fails(ph, sim)
     assert sim.count("tap") == 0 and sim.bumps == 0 and sim.locked and sim.spawns == 0
+    assert ph.passcode_left == 1, f"{ph.passcode_left} passcode entries left"
 
 
-@case("the runner lookup runs while the phone wakes instead of before it")
+@case("a runner lookup that fails once leaves the phone dark, and the next start in the session works",
+      config_error=RuntimeError("not installed"))
+async def _(ph, sim):
+    await lookup_fails(ph, sim)
+    await asyncio.sleep(5)
+    assert sim.view == "dark", f"the phone was left showing {sim.view}"
+    sim.config_error = None
+    await ph.start_runner()
+    assert sim.up and not sim.locked and sim.typed == sim.code
+
+
+@case("the runner lookup is done before the phone is woken")
 async def _(ph, sim):
     await ph.start_runner()
-    assert sim.at("home_press") < sim.at("config") < sim.at("digit")
+    assert sim.at("config") < sim.at("home_press") < sim.at("digit")
+
+
+@case("an owner who unlocks during a slow runner lookup is left alone, and the runner still starts", secs={"config": 6})
+async def _(ph, sim):
+    asyncio.get_running_loop().call_later(3, sim.unlocked)
+    await ph.start_runner()
+    assert sim.up and sim.count("home_press") == 0 and sim.count("tap") == 0 and ph.passcode_left == 1
 
 
 @case("Stop at any moment of a cold start: no touch, no submit and no launch after it")
@@ -543,7 +588,50 @@ async def _(ph, sim):
     await ph.start_runner()
     assert sim.now() - sim.at("up") < 0.3, f"noticed {sim.now() - sim.at('up'):.2f} s late"
     await asyncio.sleep(3)
-    assert sim.links == 0, f"{sim.links} links left open"
+    assert not sim.links, f"{len(sim.links)} links left open"
+
+
+@case("a runner that comes up while the accessibility link opens or reads is noticed at once, and no link stays open")
+def _():
+    async def run(ph, sim):
+        await ph.start_runner()
+        late = sim.now() - sim.at("up")
+        assert late < 0.3, f"noticed {late:.2f} s late"
+        left = await leaked(ph, sim)
+        if left:
+            bad.append((round(up, 2), left))
+        return sim.count("ax_left_open")
+
+    bad, cut, up = [], 0, 3.7
+    while up < 4.6:
+        cut += on_phone(run, locked=False, secs={"server_up": up})
+        up += 0.03
+    assert cut > 5, f"only {cut} starts cut the link off while it opened"
+    assert not bad, f"{len(bad)} of {cut} cut links left open, first {bad[0]}"
+
+
+@case("the unlock closes its accessibility link when it works, when it stops, and when it is cancelled at any moment")
+def _():
+    async def run(ph, sim):
+        task = asyncio.create_task(ph.unlock())
+        await asyncio.wait({task}, timeout=cancel_at)
+        done = task.done()
+        task.cancel()
+        await asyncio.wait({task})
+        left = await leaked(ph, sim)
+        assert not left, f"{left} left open, cancelled at {cancel_at}"
+        return done, sim.count("ax_left_open")
+
+    cancel_at = None
+    on_phone(run)
+    on_phone(run, drop_key=2)
+    on_phone(run, secs={"face_id": 60})
+    cancel_at, cut, done = 0.01, 0, False
+    while not done:
+        done, n = on_phone(run)
+        cut += n
+        cancel_at += 0.08
+    assert cut > 2, f"only {cut} cancels hit the link while it opened"
 
 
 @case("screenshots that fail for a moment do not end the launch", locked=False, shots=["fail"] * 6)
@@ -579,6 +667,26 @@ async def _(ph, sim):
 async def _(ph, sim):
     await ph.start_runner()
     assert sim.lost == 0 and sim.at("prompt_digit") > sim.at("prompt_ready") and sim.answer == sim.code
+
+
+@case("a prompt keypad twice as slow as any logged one is still answered; a slower one costs one lost tap and no submit")
+def _():
+    async def run(ph, sim):
+        why = await refused(ph.start_runner())
+        return why, sim
+
+    for log in (0.5, 0.7, 1.0):
+        why, sim = on_phone(run, prompt=True, secs={"prompt_ready": 1.8, "log_open": log})
+        assert why is None and sim.up and sim.lost == 0 and sim.answer == sim.code, f"log open in {log} s: {why}"
+        why, sim = on_phone(run, prompt=True, secs={"prompt_ready": 2.5, "log_open": log})
+        assert why and "stopped before submitting" in why and sim.lost == 1 and not sim.answer and sim.bumps == sim.clears, why
+
+
+@case("a key log that opens after the keypad is ready holds the first digit back at most 1.9 s", prompt=True, secs={"log_open": 1.0})
+async def _(ph, sim):
+    await ph.start_runner()
+    assert sim.at("log_open") > sim.at("prompt_ready") and sim.lost == 0
+    assert sim.at("prompt_digit") - sim.at("prompt") < 1.9, f"{sim.at('prompt_digit') - sim.at('prompt'):.2f} s"
 
 
 @case("every second of a cold start belongs to a named stage, and one line logs them", prompt=True)

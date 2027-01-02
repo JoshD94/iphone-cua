@@ -7,7 +7,7 @@ PROMPT_PROC = "LocalAuthenticationUIService"
 KEY_NOTE = "(1008)"
 TUI_KEY = "-[TUIKeyboardInputManagerMux forwardInvocation:]"
 APPEARED = ("PasscodeViewController", "viewDidAppear")
-SETUP_S = 1.0
+SETUP_S = 1.5
 
 
 class KeyLog:
@@ -84,7 +84,7 @@ class KeyLog:
             return False
 
     async def wait_ready(self, secs=1.5, seen_at=None):
-        # Why: the keypad finishes setting up within 0.9 s of the prompt showing; a log opened later never hears it.
+        # Why: a log opened after the keypad is ready never hears it. The slowest of 3 logged keypads took 0.9 s, and a tap on one not ready costs the one answer.
         if seen_at is not None:
             secs = min(secs, max(0.0, seen_at + SETUP_S - time.time()))
         try:
