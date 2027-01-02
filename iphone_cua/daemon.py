@@ -92,19 +92,24 @@ async def _phone_idle():
         if consent_active():
             return True, "session active"
         ok = False
+        laps = prof.Laps()
         try:
             try:
                 await asyncio.wait_for(phone.connect(), 25)
             except Exception as e:
                 log.info("idle check could not connect: %r", e)
                 return False, UNREACHABLE
+            finally:
+                laps.lap("tunnel")
             bl = await asyncio.wait_for(phone.backlight(), 15)
+            laps.lap("screen_off")
             if bl != "off":
                 with contextlib.suppress(Exception):
                     if bl and await asyncio.wait_for(phone.read_lock_value(), 10) is True:
                         return False, f"{LOCKED_LIT} {bl} (may be in use)"
                 return False, f"iPhone screen is {bl or 'state unknown'} (owner in use)"
             locked = await asyncio.wait_for(phone.is_locked(), 10)
+            laps.lap("lock")
             if not locked:
                 return False, "iPhone is unlocked (owner in use)"
             ok = True
@@ -113,6 +118,9 @@ async def _phone_idle():
             log.info("idle check failed: %r", e)
             return False, f"iPhone idle state unconfirmed ({type(e).__name__})"
         finally:
+            laps.lap("rest")
+            phone.timings["idle_check_stages"] = laps.stages()
+            log.info("idle check %s in %.2fs: %s", "passed" if ok else "refused", laps.total(), laps.line())
             if not ok and not consent_active():
                 with contextlib.suppress(Exception):
                     await phone.close()

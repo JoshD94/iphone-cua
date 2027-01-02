@@ -42,6 +42,12 @@ OPEN_TIMEOUT_S = 10.0
 READ_TIMEOUT_S = 8.0
 REMOTE_LOCKDOWN = "com.apple.mobile.lockdown.remote.trusted"
 RUNNER_STOP_S = 5.0
+PAD_WAIT_S = 3.5
+PAD_POLL_S = 0.3
+PAD_SETTLE_S = 0.4
+QUICK_READ_S = 0.6
+RUNNER_POLL_S = 0.1
+BLIND_LIMIT_S = 10.0
 PROMPT_HUMAN = "the phone shows 'Enable UI Automation' and asks for the passcode; the owner enters it on the phone, then retry"
 
 
@@ -169,6 +175,8 @@ class Phone:
         self._sc = None
         self._sc_used = 0.0
         self._ax = None
+        self._quick_reads = False
+        self.laps = None
         self.seen = {}
         self.passcode_left = 0
         self.allowed = lambda: True
@@ -211,6 +219,7 @@ class Phone:
                     tun = UserspaceRsdTunnel(serial=self.cfg.udid)
                 elif t == "rp":
                     port = await rpdiscover.find_port(self.cfg.rp_host, self.cfg.rp_port)
+                    self.timings["port_s"] = round(time.time() - t0, 2)
                     tun = UserspaceRsdTunnel(serial=self.cfg.udid, remotepairing_address=(self.cfg.rp_host, port))
                 else:
                     tun = UserspaceRsdTunnel(provider_factory=self._lan_provider)
@@ -273,28 +282,71 @@ class Phone:
     async def captions(self, n=8, timeout=2.0, stop_if=None):
         if self._ax is not None:
             return await self._read_captions(self._ax, n, timeout, stop_if)
-        rsd = await self.connect()
-        async with AccessibilityAudit(rsd) as ax:
+        ax = AccessibilityAudit(await self.connect())
+        try:
+            await ax.__aenter__()
             return await self._read_captions(ax, n, timeout, stop_if)
+        finally:
+            await self._close_ax(ax)
 
-    async def _pad_up(self, secs):
-        end = time.time() + secs
-        want = lambda c: "values entered" in c or "Enter Passcode" in c
-        while time.time() < end:
-            if any(want(c) for c in await self.captions(5, timeout=1.0, stop_if=want)):
-                return True
-            await asyncio.sleep(0.08)
-        return False
+    @staticmethod
+    def _entered(caption):
+        head, sep, tail = caption.partition(" of ")
+        n = head.split(", ")[-1]
+        return int(n) if sep and "values entered" in tail and n.isdecimal() else None
 
-    async def entered_count(self):
-        want = lambda c: "values entered" in c
+    async def entered_count(self, timeout=2.0):
         for n in (4, 16, 16):
-            for c in await self.captions(n, stop_if=want):
-                if "values entered" in c:
-                    head = c[: c.index(" of ")]
-                    return int(head.split(", ")[-1])
-            await asyncio.sleep(0.08)
+            caps = await self.captions(n, timeout=timeout, stop_if=lambda c: self._entered(c) is not None)
+            if caps and self._entered(caps[-1]) is not None:
+                return self._entered(caps[-1])
+            if len(caps) < n:
+                await asyncio.sleep(0.08)
         return None
+
+    async def _pad_count(self, secs):
+        end = time.time() + secs
+        while time.time() < end:
+            n = await self.entered_count(timeout=PAD_POLL_S)
+            if n is not None:
+                return n
+        return None
+
+    async def _quick_count(self):
+        if self._ax is None or not self._quick_reads:
+            return None
+        caps = []
+        with contextlib.suppress(TimeoutError):
+            for way in (Direction.Next, Direction.Previous):
+                caps.append((await self._ax.move_focus_and_wait(way, timeout=QUICK_READ_S)).caption or "")
+        n = self._entered(caps[-1]) if len(caps) == 2 else None
+        self._quick_reads = n is not None
+        return n
+
+    async def _confirm_count(self, want):
+        n = await self._quick_count()
+        # Why: a late focus reply can only show fewer digits than are typed, so a low quick read is checked with a full one.
+        if n is None or n < want:
+            n = await self.entered_count()
+        return n
+
+    async def _open_ax(self):
+        ax = None
+        try:
+            ax = AccessibilityAudit(self.rsd)
+            return await asyncio.wait_for(ax.__aenter__(), OPEN_TIMEOUT_S)
+        except BaseException as e:
+            if ax is not None:
+                await self._close_ax(ax)
+            if not isinstance(e, Exception):
+                raise
+            log.info("accessibility link failed: %r", e)
+            return None
+
+    @staticmethod
+    async def _close_ax(ax):
+        with contextlib.suppress(Exception):
+            await asyncio.wait_for(ax.__aexit__(None, None, None), 2)
 
     async def is_locked(self):
         async with prof.span("lockcheck"):
@@ -314,12 +366,37 @@ class Phone:
         if not self.allowed():
             raise HumanNeeded("the session ended; no passcode digit is typed")
 
+    def _later(self, coro):
+        task = asyncio.create_task(coro)
+        self._closing.add(task)
+        task.add_done_callback(lambda t: (self._closing.discard(t), t.cancelled() or t.exception()))
+
     def _drop_reader(self):
         conn, self._reader = self._reader, None
         if conn is not None:
-            task = asyncio.create_task(asyncio.wait_for(conn.close(), 3))
-            self._closing.add(task)
-            task.add_done_callback(lambda t: (self._closing.discard(t), t.cancelled() or t.exception()))
+            self._later(asyncio.wait_for(conn.close(), 3))
+
+    def lap(self, name):
+        if self.laps is not None:
+            self.laps.lap(name)
+
+    @contextlib.contextmanager
+    def _clock(self, what, laps=None):
+        if self.laps is not None:
+            yield
+            return
+        self.laps = laps = laps or prof.Laps()
+        end = "done"
+        try:
+            yield
+        except BaseException as e:
+            end = f"stopped ({type(e).__name__})"
+            raise
+        finally:
+            self.laps = None
+            laps.lap("rest")
+            self.timings[f"{what}_stages"] = laps.stages()
+            log.info("%s %s in %.2fs: %s", what, end, laps.total(), laps.line())
 
     async def _open_reader(self):
         if self.transport == "rp":
@@ -542,9 +619,16 @@ class Phone:
     def sc_idle(self):
         return self._sc is not None and time.time() - self._sc_used > self.cfg.hid_idle_s
 
-    async def close_screenshot(self):
+    def _take_screenshot_links(self):
         sc, dvt, self._sc, self._sc_dvt = self._sc, self._sc_dvt, None, None
-        for obj in (sc, dvt):
+        return sc, dvt
+
+    async def close_screenshot(self):
+        await self._close_links(*self._take_screenshot_links())
+
+    @staticmethod
+    async def _close_links(*links):
+        for obj in links:
             if obj is not None:
                 try:
                     await asyncio.wait_for(obj.__aexit__(None, None, None), 2)
@@ -572,6 +656,9 @@ class Phone:
                 self._sc_used = time.time()
                 return out
             except HumanNeeded:
+                raise
+            except asyncio.CancelledError:
+                self._later(self._close_links(*self._take_screenshot_links()))
                 raise
             except Exception as e:
                 log.info("screenshot failed: %r", e)
@@ -625,9 +712,10 @@ class Phone:
             raise HumanNeeded(f"phone is locked with its screen {bl or 'state unknown'}; the owner may be using it, so the "
                               "agent won't type the passcode. Retry once the screen is off, or ask him to unlock")
         self.passcode_left -= 1
+        self.lap("screen_off")
         return code
 
-    async def _answer_prompt(self):
+    async def _answer_prompt(self, seen_at=None):
         if not self.cfg.auto_unlock:
             return "auto_unlock is off"
         code = passcode()
@@ -643,7 +731,7 @@ class Phone:
             if not await keys.wait_flowing(self.cfg.prompt_log_wait_s):
                 return f"phone key log not flowing (pid {keys.pid}); nothing typed"
             if hasattr(keys, "wait_ready"):
-                await keys.wait_ready()
+                await keys.wait_ready(seen_at=seen_at)
             if not await self.prompt_visible():
                 return "prompt went away; nothing typed"
             await self._wake_for_keys()
@@ -711,42 +799,45 @@ class Phone:
         return await self._submit(code, lambda: self.tap_pt(*keys[code[-1]]), t0)
 
     async def _unlock_hid(self, code, t0):
-        ax = None
-        if self.rsd is not None:
-            try:
-                ax = AccessibilityAudit(self.rsd)
-                await ax.__aenter__()
-                self._ax = ax
-            except Exception:
-                ax = None
-                self._ax = None
+        opening = asyncio.create_task(self._open_ax()) if self.rsd is not None else None
+        self._quick_reads = True
         try:
-            state, _ = await self.screen_state()
-            ready = state == "passcode" and await self.entered_count() == 0
             for attempt in range(2):
-                if ready:
-                    break
                 await self.button("home")
                 await asyncio.sleep(0.35)
                 await self.drag(0.5, 0.99, 0.5, 0.4, 0.20)
-                ready = await self._pad_up(3.5) and await self.entered_count() == 0
-            if not ready:
+                if opening is not None and self._ax is None:
+                    self._ax = await opening
+                self.lap("wake")
+                entered = await self._pad_count(PAD_WAIT_S)
+                self.lap("keypad")
+                if entered == 0:
+                    # Why: no phone log shows a keypad taking a tap this early, and the owner may start typing meanwhile.
+                    await asyncio.sleep(PAD_SETTLE_S)
+                    entered = await self._confirm_count(0)
+                    self.lap("settle")
+                if entered == 0:
+                    break
+            else:
                 raise HumanNeeded("passcode keypad did not appear; stopped before typing any digit")
             rows = self.cfg.lock_rows
             for i, d in enumerate(code[:-1]):
                 self._check_allowed()
                 await self.tap(*self._key_xy(d, rows))
                 await asyncio.sleep(0.10)
-                n = await self.entered_count()
+                n = await self._confirm_count(i + 1)
                 if n != i + 1:
                     raise HumanNeeded(f"digit {i} did not register as expected ({n}); stopped before submitting")
+            self.lap("digits")
         finally:
-            self._ax = None
+            ax, self._ax, self._quick_reads = self._ax, None, False
+            if opening is not None and not opening.done():
+                opening.cancel()
+                await asyncio.wait({opening}, timeout=2)
+            elif opening is not None and ax is None and not opening.cancelled() and opening.exception() is None:
+                ax = opening.result()
             if ax is not None:
-                try:
-                    await asyncio.wait_for(ax.__aexit__(None, None, None), 2)
-                except Exception:
-                    pass
+                self._later(self._close_ax(ax))
         return await self._submit(code, lambda: self.tap(*self._key_xy(code[-1], rows)), t0)
 
     async def _submit(self, code, last_key, t0):
@@ -758,68 +849,82 @@ class Phone:
             if not await self.is_locked() and self.lock_read_direct:
                 self.guard.clear()
                 self.passcode_left = 1
+                self.lap("submit")
                 self.timings["unlock_s"] = round(time.time() - t0, 2)
                 return {"state": "unlocked", "s": self.timings["unlock_s"]}
         raise HumanNeeded("unlock not confirmed after submitting; the owner must unlock by hand")
 
     async def unlock(self):
-        t0 = time.time()
-        if not await self.is_locked():
-            return {"state": "unlocked", "s": 0}
-        code = await self._take_passcode()
-        if await self.runner_alive():
-            return await self._unlock_wda(code, t0)
-        return await self._unlock_hid(code, t0)
+        with self._clock("unlock"):
+            t0 = time.time()
+            locked = await self.is_locked()
+            self.lap("lock")
+            if not locked:
+                return {"state": "unlocked", "s": 0}
+            code = await self._take_passcode()
+            if await self.runner_alive():
+                return await self._unlock_wda(code, t0)
+            return await self._unlock_hid(code, t0)
 
     async def runner_alive(self):
         return await self.wda.ping()
 
     async def start_runner(self):
         async with self.lock:
+            laps = prof.Laps()
             if await self.runner_alive():
                 self.prompt_at = 0.0
                 return {"runner": "already-up"}
-            t0 = time.time()
-            answered = False
-            if self.runner_task and not self.runner_task.done() and time.time() - self.runner_launched < 180:
-                if await self._wait_wda(4):
-                    return await self._runner_up(t0, False)
-                if await self.prompt_visible():
-                    await self._prompt_up("while the last launch waits")
-                    answered = True
-                    if await self._wait_runner(20):
-                        return await self._runner_up(t0, True)
-            if self.prompt_at and not answered:
-                if await self.prompt_visible():
-                    await self._prompt_up("before relaunch")
-                    answered = True
-                elif time.time() - self.prompt_at < self.cfg.prompt_relaunch_s:
-                    wait = self.cfg.prompt_relaunch_s - (time.time() - self.prompt_at)
-                    raise HumanNeeded(f"{PROMPT_HUMAN} (the last runner launch hit the prompt; the next one is allowed "
-                                      f"in {wait:.0f} s)")
-            rsd = await self.connect()
-            if self.runner_task and self.runner_task.done() and not self.runner_task.cancelled() and self.runner_task.exception() is not None:
-                with contextlib.suppress(Exception):
-                    await asyncio.wait_for(self.kill_runner_procs(), 5)
-                self.runner_task = None
-            if self.runner_task and not self.runner_task.done():
-                self.runner_task.cancel()
-            cfg, locked = await asyncio.gather(
-                TestConfig.create_for(rsd, runner_bundle_id=self.cfg.runner_bundle),
-                self.is_locked(),
-            )
-            if self.cfg.wda_bind_ip:
-                cfg.runner_app_env = {"USE_IP": self.cfg.wda_bind_ip}
-            if locked:
-                await self.unlock()
-            hold = asyncio.create_task(self.hold_awake(60))
-            try:
-                return await self._launch(rsd, cfg, t0, answered)
-            finally:
-                hold.cancel()
+            laps.lap("ping")
+            with self._clock("cold_start", laps):
+                return await self._start_runner(time.time())
+
+    async def _start_runner(self, t0):
+        answered = False
+        if self.runner_task and not self.runner_task.done() and time.time() - self.runner_launched < 180:
+            if await self._wait_wda(4):
+                return await self._runner_up(t0, False)
+            if await self.prompt_visible():
+                await self._prompt_up("while the last launch waits")
+                answered = True
+                if await self._wait_runner(20):
+                    return await self._runner_up(t0, True)
+        if self.prompt_at and not answered:
+            if await self.prompt_visible():
+                await self._prompt_up("before relaunch")
+                answered = True
+            elif time.time() - self.prompt_at < self.cfg.prompt_relaunch_s:
+                wait = self.cfg.prompt_relaunch_s - (time.time() - self.prompt_at)
+                raise HumanNeeded(f"{PROMPT_HUMAN} (the last runner launch hit the prompt; the next one is allowed "
+                                  f"in {wait:.0f} s)")
+        self.lap("last_launch")
+        rsd = await self.connect()
+        self.lap("tunnel")
+        if self.runner_task and self.runner_task.done() and not self.runner_task.cancelled() and self.runner_task.exception() is not None:
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(self.kill_runner_procs(), 5)
+            self.runner_task = None
+        if self.runner_task and not self.runner_task.done():
+            self.runner_task.cancel()
+        cfg, locked = await asyncio.gather(
+            TestConfig.create_for(rsd, runner_bundle_id=self.cfg.runner_bundle),
+            self.is_locked(),
+        )
+        self.lap("config")
+        if self.cfg.wda_bind_ip:
+            cfg.runner_app_env = {"USE_IP": self.cfg.wda_bind_ip}
+        if locked:
+            await self.unlock()
+        hold = asyncio.create_task(self.hold_awake(60))
+        try:
+            return await self._launch(rsd, cfg, t0, answered)
+        finally:
+            hold.cancel()
 
     async def _prompt_up(self, when):
-        why = await self._answer_prompt()
+        self.lap("prompt_shown")
+        why = await self._answer_prompt(time.time())
+        self.lap("prompt_answer")
         if why is None:
             self.prompt_err = ""
             return
@@ -845,6 +950,7 @@ class Phone:
             self.guard.clear()
         self.prompt_at = 0.0
         self.prompt_err = ""
+        self.lap("runner_up")
         self.timings["runner_start_s"] = round(time.time() - t0, 2)
         return {"runner": "up", "s": self.timings["runner_start_s"], "transport": self.transport,
                 **({"prompt": "answered"} if answered else {})}
@@ -854,7 +960,7 @@ class Phone:
         while time.time() < end and self.runner_task and not self.runner_task.done():
             if await self.runner_alive():
                 return True
-            await asyncio.sleep(0.4)
+            await asyncio.sleep(RUNNER_POLL_S)
         return False
 
     def _runner_exit(self):
@@ -863,68 +969,115 @@ class Phone:
         exc = self.runner_task.exception()
         return f"{type(exc).__name__}: {exc}"
 
+    async def _until_up(self):
+        while not await self.runner_alive():
+            await asyncio.sleep(RUNNER_POLL_S)
+
+    @staticmethod
+    async def _unless_up(up, coro):
+        task = asyncio.ensure_future(coro)
+        try:
+            await asyncio.wait({task, up}, return_when=asyncio.FIRST_COMPLETED)
+            return task.result() if task.done() else None
+        finally:
+            if not task.done():
+                task.cancel()
+                await asyncio.wait({task}, timeout=2)
+
     async def _launch(self, rsd, cfg, t0, answered=False):
-        self._spawn_runner(rsd, cfg)
+        up = None
+        looked_at = time.time()
+
+        def spawn():
+            nonlocal up
+            self._spawn_runner(rsd, cfg)
+            up = asyncio.create_task(self._until_up())
+
+        async def prompt_seen():
+            nonlocal looked_at
+            try:
+                seen = await self.prompt_visible()
+            except HumanNeeded:
+                raise
+            except Exception as e:
+                if time.time() - looked_at > BLIND_LIMIT_S:
+                    raise
+                log.info("prompt check failed (%r); still waiting for the runner", e)
+                return None
+            looked_at = time.time()
+            return seen
+
         relaunched = False
         submitted_at = time.time() if answered else None
         prompt_gap = min(1.5, self.cfg.prompt_dismiss_s)
         last_prompt = 0.0
         last_ax = last_lock = time.time()
         deadline = time.time() + 120
-        while time.time() < deadline:
-            self.check_session()
-            if self.runner_task.done():
-                why = self._runner_exit()
-                if answered and not relaunched:
-                    relaunched = True
-                    log.info("runner exited after the prompt answer (%s); relaunching once", why)
-                    self._spawn_runner(rsd, cfg)
+        try:
+            spawn()
+            while time.time() < deadline:
+                self.check_session()
+                if self.runner_task.done():
+                    why = self._runner_exit()
+                    if answered and not relaunched:
+                        relaunched = True
+                        log.info("runner exited after the prompt answer (%s); relaunching once", why)
+                        up.cancel()
+                        spawn()
+                        continue
+                    raise RuntimeError(f"runner exited: {why}")
+                if up.done():
+                    up.result()
+                    return await self._runner_up(t0, answered)
+                prompt = False
+                gap_now = 0.35 if (not answered and time.time() - self.runner_launched < 6.0) else prompt_gap
+                if time.time() - last_prompt >= gap_now:
+                    last_prompt = time.time()
+                    prompt = await self._unless_up(up, prompt_seen())
+                if not prompt and not answered and not up.done() and time.time() - last_ax > 4:
+                    last_ax = time.time()
+                    state = await self._unless_up(up, self.screen_state())
+                    prompt = True if state and state[0] == "automation_prompt" else prompt
+                if up.done():
                     continue
-                raise RuntimeError(f"runner exited: {why}")
-            if await self.runner_alive():
-                return await self._runner_up(t0, answered)
-            prompt = False
-            gap_now = 0.35 if (not answered and time.time() - self.runner_launched < 6.0) else prompt_gap
-            if time.time() - last_prompt >= gap_now:
-                last_prompt = time.time()
-                prompt = await self.prompt_visible()
-            if not prompt and not answered and time.time() - last_ax > 4:
-                last_ax = time.time()
-                prompt = (await self.screen_state())[0] == "automation_prompt"
-            if prompt and not answered:
-                await self._prompt_up(f"{time.time() - self.runner_launched:.1f}s after launch")
-                answered, submitted_at = True, time.time()
-                last_prompt = time.time()
-                continue
-            if prompt and time.time() - submitted_at > self.cfg.prompt_dismiss_s:
-                self.prompt_at = time.time()
-                log.info("automation prompt still up %.1fs after the one answer; waiting for the owner",
-                         time.time() - submitted_at)
-                raise HumanNeeded(f"{PROMPT_HUMAN} (it is still up after the one auto-answer; no second try)")
-            if time.time() - last_lock > 3:
-                last_lock = time.time()
-                if await self.is_locked():
-                    raise HumanNeeded("phone locked during runner launch; the owner may be using it")
-            if (not answered and not prompt and not relaunched and self.prompt_at == 0.0
-                    and self.cfg.launch_stall_s > 0 and time.time() - self.runner_launched > self.cfg.launch_stall_s):
-                if not await self.prompt_visible():
-                    relaunched = True
-                    log.info("runner launch stalled %.1fs with no prompt; cleaning up and relaunching once",
-                             time.time() - self.runner_launched)
-                    await self._cancel_runner()
-                    with contextlib.suppress(Exception):
-                        await asyncio.wait_for(self.kill_runner_procs(), 5)
-                    self._spawn_runner(rsd, cfg)
+                if prompt and not answered:
+                    await self._prompt_up(f"{time.time() - self.runner_launched:.1f}s after launch")
+                    answered, submitted_at = True, time.time()
+                    last_prompt = looked_at = time.time()
                     continue
-            await asyncio.sleep(0.10 if answered else 0.20)
-        raise TimeoutError("runner did not come up within 120 s")
+                if prompt and time.time() - submitted_at > self.cfg.prompt_dismiss_s:
+                    self.prompt_at = time.time()
+                    log.info("automation prompt still up %.1fs after the one answer; waiting for the owner",
+                             time.time() - submitted_at)
+                    raise HumanNeeded(f"{PROMPT_HUMAN} (it is still up after the one auto-answer; no second try)")
+                if time.time() - last_lock > 3:
+                    last_lock = time.time()
+                    if await self._unless_up(up, self.is_locked()):
+                        raise HumanNeeded("phone locked during runner launch; the owner may be using it")
+                if (not answered and prompt is False and not relaunched and self.prompt_at == 0.0
+                        and self.cfg.launch_stall_s > 0 and time.time() - self.runner_launched > self.cfg.launch_stall_s):
+                    if await self._unless_up(up, prompt_seen()) is False:
+                        relaunched = True
+                        log.info("runner launch stalled %.1fs with no prompt; cleaning up and relaunching once",
+                                 time.time() - self.runner_launched)
+                        up.cancel()
+                        await self._cancel_runner()
+                        with contextlib.suppress(Exception):
+                            await asyncio.wait_for(self.kill_runner_procs(), 5)
+                        spawn()
+                        continue
+                await asyncio.wait({up, self.runner_task}, timeout=0.10 if answered else 0.20, return_when=asyncio.FIRST_COMPLETED)
+            raise TimeoutError("runner did not come up within 120 s")
+        finally:
+            if up is not None:
+                up.cancel()
 
     async def _wait_wda(self, secs):
         end = time.time() + secs
         while time.time() < end:
             if await self.runner_alive():
                 return True
-            await asyncio.sleep(0.4)
+            await asyncio.sleep(RUNNER_POLL_S)
         return False
 
     async def kill_bundle(self, bundle):

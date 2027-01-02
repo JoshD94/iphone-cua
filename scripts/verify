@@ -20,6 +20,8 @@ echo "== script runner + phone map (offline)"
 $PY -m lab.script_test | tail -1
 echo "== UI Automation prompt: one confirmed answer, no relaunch loop (offline)"
 $PY -m lab.prompt_test | tail -1
+echo "== cold start on a simulated phone: stage times, digit checks, hung screenshots, Stop (offline)"
+$PY -m lab.start_test | tail -1
 echo "== screen rows, ids and diffs (offline)"
 $PY -m lab.screen_test | tail -1
 echo "== fast path: watch with the tap, settle after transitions, clean proof hand-back (offline)"

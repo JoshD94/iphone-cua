@@ -117,7 +117,7 @@ async def passcode_cases():
     ph = pmod.Phone(Config())
     ph.wda = FakeWda()
     taps = []
-    states = {"locked": True, "backlight": "off", "entered": [0, 1, 1]}
+    states = {"locked": True, "backlight": "off", "entered": [0, 0, 1, 1]}
 
     async def is_locked():
         return states["locked"]
@@ -134,7 +134,7 @@ async def passcode_cases():
     async def screen_state():
         return "passcode", []
 
-    async def entered():
+    async def entered(**k):
         return states["entered"].pop(0) if states["entered"] else 1
     ph.is_locked, ph.backlight, ph.tap, ph.button, ph.drag = is_locked, backlight, tap, nothing, nothing
     ph.screen_state, ph.entered_count = screen_state, entered
@@ -191,11 +191,11 @@ async def passcode_cases():
         ph.lock_read_direct = True
         ph.passcode_left = 1
         for _ in range(3):
-            states["locked"], states["entered"] = True, [0, 1, 2, 3, 4, 5]
+            states["locked"], states["entered"] = True, [0, 0, 1, 2, 3, 4, 5]
             await ph.unlock()
         check("a phone that locks itself again is unlocked again after each confirmed unlock",
               counts == {"submit": 3, "clear": 3} and ph.passcode_left == 1)
-        states["locked"], states["entered"] = True, [0, 1, 2, 3, 4, 5]
+        states["locked"], states["entered"] = True, [0, 0, 1, 2, 3, 4, 5]
         before, typed = dict(counts), len(taps)
         ph.allowed = lambda: len(taps) < typed + 2
         try:
@@ -207,7 +207,7 @@ async def passcode_cases():
               stopped and len(taps) == typed + 2 and counts == before and ph.passcode_left == 0)
         ph.allowed = lambda: True
         ph.passcode_left, ph.lock_read_direct = 1, False
-        states["locked"], states["entered"] = True, [0, 1, 2, 3, 4, 5]
+        states["locked"], states["entered"] = True, [0, 0, 1, 2, 3, 4, 5]
         try:
             await ph.unlock()
             weak = False
@@ -217,7 +217,7 @@ async def passcode_cases():
               weak and counts == {"submit": 4, "clear": 3} and ph.passcode_left == 0)
         ph.passcode_left, ph.lock_read_direct = 1, True
         ph.tap = tap
-        states["locked"], states["entered"] = True, [0, 1, 2, 3, 4, 5]
+        states["locked"], states["entered"] = True, [0, 0, 1, 2, 3, 4, 5]
         refused = 0
         for _ in range(2):
             try:
@@ -339,6 +339,7 @@ async def idle_gate_cases():
     async def touch(*a, **k):
         touched.append(a)
     d.consent_active = lambda: False
+    stages = []
     ph.connect = ph.close = nothing
     ph.tap = ph.button = touch
     try:
@@ -358,6 +359,9 @@ async def idle_gate_cases():
             ph.backlight, ph.is_locked, ph.read_lock_value = backlight, lock_value, lock_value
             ok, why = await d._phone_idle()
             check(f"gate: screen {light}, locked {locked} -> {'free' if want_ok else 'deferred'}", ok is want_ok and want in why)
+            stages.append(list(ph.timings.pop("idle_check_stages", ())))
+        check("gate: every idle check, passed or refused, records where its time went",
+              stages == [["tunnel", "screen_off", "lock", "rest"]] * 2 + [["tunnel", "screen_off", "rest"]] * 5)
 
         focus, reads = [], []
 
